@@ -11,12 +11,12 @@ struct ProjectActions: View {
     HStack(spacing: Spacing.medium) {
       switch project.phase {
       case .off:
-        MainButton(title: "Start", symbol: "play.fill") { store.start(project.id) }
+        MainButton(title: "Start", systemImage: "play.fill") { store.start(project.id) }
       case .starting, .blocked:
-        secondaryButton("Cancel", symbol: "xmark")
+        secondaryButton("Cancel", systemImage: "xmark")
       case .running:
         openButton
-        secondaryButton("Stop", symbol: "stop.fill")
+        secondaryButton("Stop", systemImage: "stop.fill")
       }
     }
   }
@@ -24,17 +24,17 @@ struct ProjectActions: View {
   @ViewBuilder
   private var openButton: some View {
     if let host = project.website?.host, let address = project.website?.addressFromMac {
-      MainButton(title: "Open \(host)", symbol: "arrow.up.right") {
+      MainButton(title: "Open \(host)", systemImage: "arrow.up.right") {
         URL(string: address).map { openURL($0) }
       }
     }
   }
 
-  private func secondaryButton(_ title: LocalizedStringResource, symbol: String) -> some View {
+  private func secondaryButton(_ title: LocalizedStringResource, systemImage: String) -> some View {
     Button {
       store.stop(project.id)
     } label: {
-      Label(title, systemImage: symbol)
+      Label(title, systemImage: systemImage)
         .padding(.horizontal, Spacing.small)
     }
     .buttonStyle(.glass)

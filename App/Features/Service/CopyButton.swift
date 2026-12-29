@@ -7,7 +7,7 @@ struct CopyButton: View {
   @State private var wasCopied = false
 
   var body: some View {
-    Button(wasCopied ? "Copied" : "Copy", systemImage: symbol, action: copy)
+    Button(wasCopied ? "Copied" : "Copy", systemImage: systemImage, action: copy)
       .labelStyle(.iconOnly)
       .buttonStyle(.borderless)
       .contentTransition(.symbolEffect(.replace))
@@ -19,7 +19,7 @@ struct CopyButton: View {
       }
   }
 
-  private var symbol: String { wasCopied ? "checkmark" : "doc.on.doc" }
+  private var systemImage: String { wasCopied ? "checkmark" : "doc.on.doc" }
 
   private func copy() {
     Clipboard.copy(text)

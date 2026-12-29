@@ -25,7 +25,7 @@ struct ServerStack: View {
         .frame(height: gapCount * step)
         .offset(y: ServerMeasure.topCentre.y)
         .zIndex(-gapCount - 1)
-      ForEach(Array(project.services.reversed().enumerated()), id: \.element.id) { position, service in
+      ForEach(project.services.reversed().enumerated(), id: \.element.id) { position, service in
         ServiceServer(service: service, isSelected: selectedService == service.id) {
           toggle(service)
         }

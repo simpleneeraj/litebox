@@ -199,6 +199,7 @@ struct ComposeProjectTests {
   @Test(arguments: [
     ("services:\n  a:\n    ports: [\"80\"]\n", 2),
     ("services:\n  a:\n    image: x\n    ports: [\"eighty\"]\n", 4),
+    ("services:\n  a:\n    image: x\n    ports: [{ target: 80, published: \"80-90\" }]\n", 4),
     ("services:\n  a:\n    image: x\n    depends_on: [b]\n", 2),
     ("services:\n  a:\n    image: x\n    restart: maybe\n", 4),
     ("name: x\n", 1),

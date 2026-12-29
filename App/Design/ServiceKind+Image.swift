@@ -1,7 +1,7 @@
 import LiteboxCore
 
 extension ServiceKind {
-  var symbol: String {
+  var systemImage: String {
     switch self {
     case .website: "globe"
     case .api: "curlybraces"

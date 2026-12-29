@@ -11,8 +11,9 @@ struct ServiceDetailView: View {
     VStack(alignment: .leading, spacing: Spacing.large) {
       header
       VStack(alignment: .leading, spacing: Spacing.medium) {
-        AddressRow(title: "From your Mac", symbol: "laptopcomputer", address: service.addressFromMac)
-        AddressRow(title: "From other services", symbol: "shippingbox", address: service.addressFromServices)
+        AddressRow(title: "From your Mac", systemImage: "laptopcomputer", address: service.addressFromMac)
+        AddressRow(
+          title: "From other services", systemImage: "shippingbox", address: service.addressFromServices)
       }
       if let megabytes = service.state.megabytes {
         MemoryMeter(megabytes: megabytes)
@@ -35,7 +36,7 @@ struct ServiceDetailView: View {
         Label {
           Text(verbatim: service.name)
         } icon: {
-          Image(systemName: service.kind.symbol)
+          Image(systemName: service.kind.systemImage)
             .foregroundStyle(Color(.textSecondary))
         }
         .font(.title2.weight(.semibold))

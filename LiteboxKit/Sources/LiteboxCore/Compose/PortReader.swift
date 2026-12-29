@@ -22,9 +22,12 @@ enum PortReader {
     guard let target = mapping["target"]?.text.flatMap({ Int($0) }) else {
       throw node.invalid("This port has no target.")
     }
-    let published = mapping["published"]?.text.flatMap { Int($0) }
+    let published = mapping["published"]?.text
+    guard let mac = published.map({ Int($0) }) ?? target else {
+      throw node.invalid("“\(published ?? "")” is not a port.")
+    }
     let isUDP = mapping["protocol"]?.text == "udp"
-    return [PortMapping(mac: published ?? target, container: target, isUDP: isUDP)]
+    return [PortMapping(mac: mac, container: target, isUDP: isUDP)]
   }
 
   private static func range(_ text: Substring) -> ClosedRange<Int>? {

@@ -31,6 +31,11 @@ struct RunArgumentsTests {
     #expect(names.network != ProjectNames(project(folder: "/other/shop")).network)
   }
 
+  @Test func builtImagesHaveLowercaseNames() {
+    let web = Service(name: "Web", kind: .website, source: .build(BuildSettings(folder: ".")), port: 80)
+    #expect(ProjectNames(project()).image(for: web).hasSuffix("-web"))
+  }
+
   @Test func valuesStayWholeArguments() {
     let all = arguments(project()).all
     #expect(all.contains("B=two words; $(x)"))

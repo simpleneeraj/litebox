@@ -2,12 +2,12 @@ import SwiftUI
 
 struct AddressRow: View {
   let title: LocalizedStringResource
-  let symbol: String
+  let systemImage: String
   let address: String?
 
   var body: some View {
     HStack(spacing: Spacing.medium) {
-      Image(systemName: symbol)
+      Image(systemName: systemImage)
         .foregroundStyle(Color(.textSecondary))
         .frame(width: Measure.symbolColumn)
         .accessibilityHidden(true)
@@ -37,7 +37,7 @@ struct AddressRow: View {
 }
 
 #Preview {
-  AddressRow(title: "From your Mac", symbol: "laptopcomputer", address: "http://localhost:3000")
+  AddressRow(title: "From your Mac", systemImage: "laptopcomputer", address: "http://localhost:3000")
     .padding()
     .frame(width: Measure.details)
 }

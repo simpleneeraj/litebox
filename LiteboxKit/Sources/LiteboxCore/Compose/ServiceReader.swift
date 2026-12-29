@@ -3,7 +3,7 @@ import Yams
 
 struct ServiceReader {
   let folder: URL
-  let variables: [String: String]
+  let environment: EnvironmentReader
   private(set) var unsupportedKeys: [UnsupportedKey] = []
 
   private static let serviceKeys: Set<String> = [
@@ -13,7 +13,7 @@ struct ServiceReader {
 
   init(folder: URL, variables: [String: String]) {
     self.folder = folder
-    self.variables = variables
+    environment = EnvironmentReader(folder: folder, variables: variables)
   }
 
   mutating func services(in root: Node) throws -> [Service] {
@@ -58,18 +58,6 @@ struct ServiceReader {
     return .image(image)
   }
 
-  private mutating func build(_ node: Node, of service: String) throws -> BuildSettings {
-    if let folder = node.text { return BuildSettings(folder: folder) }
-    let entries = try node.entries()
-    note(entries, notIn: ["context", "dockerfile", "target", "args"], under: "\(service).build")
-    let values = Dictionary(entries.map { ($0.key, $0.value) }) { $1 }
-    var build = BuildSettings(folder: values["context"]?.text ?? ".")
-    build.dockerfile = values["dockerfile"]?.text
-    build.target = values["target"]?.text
-    build.arguments = try values["args"].map(pairs) ?? [:]
-    return build
-  }
-
   private mutating func settings(
     of service: String, values: [String: Node], morePorts: [PortMapping]
   ) throws -> ServiceSettings {
@@ -77,53 +65,17 @@ struct ServiceReader {
     let volumes = VolumeReader(folder: folder, service: service)
     settings.morePorts = morePorts
     settings.command = try values["command"].map(command) ?? []
-    settings.environment = try environment(values)
+    settings.environment = try environment.values(in: values)
     settings.volumes = try values["volumes"]?.items().map(volumes.volume) ?? []
     settings.dependsOn = try values["depends_on"].map { try dependencies($0, of: service) } ?? []
     settings.healthCheck = try values["healthcheck"].flatMap { try healthCheck($0, of: service) }
-    settings.restart = try values["restart"].map(restart) ?? .never
+    settings.restart = try values["restart"].map(RestartPolicy.init) ?? .never
     return settings
   }
 
   private func command(_ node: Node) throws -> [String] {
     guard let text = node.text else { return try node.texts() }
     return ShellWords.split(text)
-  }
-
-  private func environment(_ values: [String: Node]) throws -> [String: String] {
-    let files = try values["env_file"].map(envFiles) ?? [:]
-    return files.merging(try values["environment"].map(pairs) ?? [:]) { $1 }
-  }
-
-  private func envFiles(_ node: Node) throws -> [String: String] {
-    let items = node.sequence.map(Array.init) ?? [node]
-    return try items.reduce(into: [:]) { result, item in
-      guard let path = item.text ?? item.mapping?["path"]?.text else {
-        throw item.invalid("Expected a file name.")
-      }
-      let isRequired = item.mapping?["required"]?.text != "false"
-      let values = EnvFile.values(in: URL(filePath: path, relativeTo: folder))
-      guard values != nil || !isRequired else { throw ComposeError.missingEnvFile(path) }
-      result.merge(values ?? [:]) { $1 }
-    }
-  }
-
-  private func pairs(_ node: Node) throws -> [String: String] {
-    guard node.sequence == nil else { return try pairs(in: node.texts()) }
-    let found = try node.entries().compactMap { entry in
-      let value = entry.value.isNull ? variables[entry.key] : try entry.value.requiredText()
-      return value.map { (entry.key, $0) }
-    }
-    return Dictionary(found) { $1 }
-  }
-
-  private func pairs(in lines: [String]) -> [String: String] {
-    let found = lines.compactMap { line -> (String, String)? in
-      let parts = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-      let value = parts.count == 2 ? parts[1] : variables[parts[0]]
-      return value.map { (parts[0], $0) }
-    }
-    return Dictionary(found) { $1 }
   }
 
   private mutating func dependencies(_ node: Node, of service: String) throws -> [String] {
@@ -139,50 +91,6 @@ struct ServiceReader {
     }
   }
 
-  private mutating func healthCheck(_ node: Node, of service: String) throws -> HealthCheck? {
-    let entries = try node.entries()
-    note(
-      entries, notIn: ["test", "interval", "timeout", "start_period", "retries", "disable"],
-      under: "\(service).healthcheck")
-    let values = Dictionary(entries.map { ($0.key, $0.value) }) { $1 }
-    guard let test = values["test"], values["disable"]?.text != "true" else { return nil }
-    guard let command = try healthCommand(test) else { return nil }
-    var check = HealthCheck(command: command)
-    check.interval = try values["interval"].map(duration) ?? check.interval
-    check.timeout = try values["timeout"].map(duration) ?? check.timeout
-    check.startPeriod = try values["start_period"].map(duration) ?? check.startPeriod
-    check.retries = values["retries"]?.text.flatMap { Int($0) } ?? check.retries
-    return check
-  }
-
-  private func healthCommand(_ node: Node) throws -> [String]? {
-    if let text = node.text { return ["/bin/sh", "-c", text] }
-    let words = try node.texts()
-    switch words.first {
-    case "NONE": return nil
-    case "CMD": return Array(words.dropFirst())
-    case "CMD-SHELL": return ["/bin/sh", "-c"] + words.dropFirst()
-    default: throw node.invalid("A health check starts with CMD, CMD-SHELL or NONE.")
-    }
-  }
-
-  private func duration(_ node: Node) throws -> Duration {
-    guard let duration = Duration(composeText: try node.requiredText()) else {
-      throw node.invalid("Expected a time such as 10s or 1m30s.")
-    }
-    return duration
-  }
-
-  private func restart(_ node: Node) throws -> RestartPolicy {
-    let text = try node.requiredText()
-    switch text.prefix(while: { $0 != ":" }) {
-    case "no", "false": return .never
-    case "always", "unless-stopped": return .always
-    case "on-failure": return .onFailure
-    default: throw node.invalid("“\(text)” is not a restart setting.")
-    }
-  }
-
   private func checkDependencies(of services: [Service], in node: Node) throws {
     let names = Set(services.map(\.name))
     for (service, entry) in zip(services, try node.entries()) {
@@ -193,8 +101,7 @@ struct ServiceReader {
     }
   }
 
-  private mutating func note(_ entries: [Node.Entry], notIn supported: Set<String>, under path: String? = nil)
-  {
+  mutating func note(_ entries: [Node.Entry], notIn supported: Set<String>, under path: String? = nil) {
     for entry in entries where !supported.contains(entry.key) && !entry.key.hasPrefix("x-") {
       let name = [path, entry.key].compactMap(\.self).joined(separator: ".")
       unsupportedKeys.append(UnsupportedKey(name: name, line: entry.line))

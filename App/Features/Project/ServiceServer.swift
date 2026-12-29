@@ -39,7 +39,7 @@ struct ServiceServer: View {
 
   private var label: some View {
     HStack(spacing: Spacing.medium) {
-      Image(systemName: service.kind.symbol)
+      Image(systemName: service.kind.systemImage)
         .font(.title3)
         .frame(width: Measure.symbolColumn)
         .foregroundStyle(isEmphasized ? Color(.selection) : Color(.textSecondary))

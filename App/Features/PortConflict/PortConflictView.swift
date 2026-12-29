@@ -18,7 +18,7 @@ struct PortConflictView: View {
         Text("Port \(plain(conflict.port)) is taken")
           .font(.title2.weight(.semibold))
         Text(
-          "\(conflict.program) (process \(plain(conflict.processID))) is using it, so \(serviceName) can't start."
+          "\(conflict.program) (process \(plain(conflict.processID))) is using it, so \(serviceName) can’t start."
         )
         .foregroundStyle(Color(.textSecondary))
       }
@@ -29,7 +29,7 @@ struct PortConflictView: View {
       }
       .pickerStyle(.radioGroup)
       .labelsHidden()
-      MainButton(title: "Continue", symbol: "play.fill") { onFix(chosenFix) }
+      MainButton(title: "Continue", systemImage: "play.fill") { onFix(chosenFix) }
         .keyboardShortcut(.defaultAction)
     }
     .padding(Spacing.large)
@@ -50,15 +50,15 @@ struct PortConflictView: View {
   private func title(of fix: PortFix) -> LocalizedStringResource {
     switch fix {
     case .useFreePort: "Use \(plain(conflict.freePort)) for this project"
-    case .keepClosed: "Don't open a port on my Mac"
-    case .tryAgain: "I've closed the other program"
+    case .keepClosed: "Don’t open a port on my Mac"
+    case .tryAgain: "I’ve closed the other program"
     }
   }
 
   private func explanation(of fix: PortFix) -> LocalizedStringResource {
     switch fix {
-    case .useFreePort: "Other services still find it at \(serviceName):\(plain(conflict.port))."
-    case .keepClosed: "Other services can reach it. Your Mac can't."
+    case .useFreePort: "Other services still find it at the same address."
+    case .keepClosed: "Other services can reach it. Your Mac can’t."
     case .tryAgain: "Tries port \(plain(conflict.port)) once more."
     }
   }

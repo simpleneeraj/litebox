@@ -53,10 +53,13 @@ struct ContainerEngineTests {
   }
 
   private func deleteVolumes(of project: Project) async throws {
-    let volumes = try await ContainerCommand().run(["volume", "list", "--quiet"]).split(separator: "\n")
-    for volume in volumes where volume.hasPrefix(ProjectNames(project).network) {
-      _ = try await ContainerCommand().run(["volume", "delete", String(volume)])
+    for volume in try await volumes() where volume.hasPrefix(ProjectNames(project).network) {
+      _ = try await ContainerCommand().run(["volume", "delete", volume])
     }
+  }
+
+  private func volumes() async throws -> [String] {
+    try await ContainerCommand().run(["volume", "list", "--quiet"]).split(separator: "\n").map(String.init)
   }
 
   private func fetch(_ host: String, from service: Service, in project: Project) async throws -> String {
@@ -116,6 +119,34 @@ struct ContainerEngineTests {
       let second = try await engine.containers(of: project)
       #expect(second.count == 1)
       #expect(second.first?.configHash != first.first?.configHash)
+    }
+  }
+
+  @Test func cancellingAStartLeavesNoHalfFilledVolume() async throws {
+    var settings = ServiceSettings()
+    settings.volumes = [VolumeMount(source: .volume("data"), path: "/usr/share/nginx/html")]
+    let web = Service(
+      name: "web", kind: .website, source: .image("nginx:alpine"), port: nil, settings: settings)
+    try await withProject(project("cancel", services: [web])) { project in
+      let volume = ProjectNames(project).volume("data")
+      let starting = Task { try await engine.start(web, in: project) }
+      while try await !volumes().contains(volume) {}
+      starting.cancel()
+      _ = await starting.result
+      #expect(try await !volumes().contains(volume))
+      try await deleteVolumes(of: project)
+    }
+  }
+
+  @Test func aStopFinishesEvenWhenItIsCancelled() async throws {
+    let api = service("api")
+    try await withProject(project("stop", services: [api])) { project in
+      try await engine.start(api, in: project)
+      let stopping = Task { try await engine.stop([api], in: project) }
+      try await Task.sleep(for: .milliseconds(120))
+      stopping.cancel()
+      _ = await stopping.result
+      #expect(try await engine.condition(of: api, in: project) != .running)
     }
   }
 

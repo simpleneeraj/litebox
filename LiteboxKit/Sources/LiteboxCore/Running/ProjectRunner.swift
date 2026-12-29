@@ -1,12 +1,6 @@
 public actor ProjectRunner {
   public typealias Update = @Sendable (Service.ID, ServiceState) async -> Void
 
-  private enum StartResult {
-    case ready
-    case stopped(exitCode: Int?)
-    case notReady
-  }
-
   private let engine: any Engine
   private let pace: Pace
   private let clock = ContinuousClock()
@@ -59,7 +53,7 @@ public actor ProjectRunner {
       var isDone = false
       while !isDone {
         try await engine.start(service, in: project)
-        isDone = try await !needsAnotherStart(service, after: waitUntilReady(service))
+        isDone = try await !needsAnotherStart(service, after: readyCheck.result(for: service, in: project))
       }
     } catch let conflict as PortConflict {
       await set(.blocked(conflict), for: service)
@@ -68,7 +62,7 @@ public actor ProjectRunner {
     }
   }
 
-  private func needsAnotherStart(_ service: Service, after result: StartResult) async throws -> Bool {
+  private func needsAnotherStart(_ service: Service, after result: ReadyCheck.Result) async throws -> Bool {
     switch result {
     case .ready:
       await set(.running(megabytes: try await engine.megabytes(of: service, in: project)), for: service)
@@ -103,31 +97,7 @@ public actor ProjectRunner {
     return true
   }
 
-  private func waitUntilReady(_ service: Service) async throws -> StartResult {
-    let start = clock.now
-    let limit = longestWait(for: service)
-    while true {
-      if case .stopped(let exitCode) = try await engine.condition(of: service, in: project) {
-        return .stopped(exitCode: exitCode)
-      }
-      let elapsed = clock.now - start
-      switch try await engine.readiness(of: service, in: project) {
-      case .ready: return .ready
-      case .unknown where elapsed >= pace.settling: return .ready
-      case .notYet where elapsed >= limit: return needsProof(service) ? .notReady : .ready
-      case .notYet, .unknown: try await Task.sleep(for: pace.readyCheck)
-      }
-    }
-  }
-
-  private func longestWait(for service: Service) -> Duration {
-    guard let check = service.settings.healthCheck else { return pace.longestPortWait }
-    return check.startPeriod + (check.interval + check.timeout) * check.retries
-  }
-
-  private func needsProof(_ service: Service) -> Bool {
-    service.settings.healthCheck != nil || service.macPort != nil
-  }
+  private var readyCheck: ReadyCheck { ReadyCheck(engine: engine, pace: pace) }
 
   private func lastLines(of service: Service) async -> [String] {
     (try? await engine.lastLines(of: service, in: project)) ?? []

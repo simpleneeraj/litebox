@@ -1,3 +1,4 @@
+import LiteboxCore
 import SwiftUI
 
 struct WelcomeView: View {
@@ -7,9 +8,9 @@ struct WelcomeView: View {
     ContentUnavailableView {
       Label("Open a project folder", systemImage: "square.stack.3d.up")
     } description: {
-      Text("Litebox reads its compose.yaml and starts everything in the right order.")
+      Text("\(Product.name) reads its compose.yaml and starts everything in the right order.")
     } actions: {
-      MainButton(title: "Choose a Folder", symbol: "folder", action: onOpenFolder)
+      MainButton(title: "Choose a Folder", systemImage: "folder", action: onOpenFolder)
     }
   }
 }

@@ -2,14 +2,14 @@ import SwiftUI
 
 struct MainButton: View {
   let title: LocalizedStringResource
-  let symbol: String
+  let systemImage: String
   let action: () -> Void
 
   @Environment(\.appearsActive) private var appearsActive
 
   var body: some View {
     Button(action: action) {
-      Label(title, systemImage: symbol)
+      Label(title, systemImage: systemImage)
         .fontWeight(.semibold)
         .foregroundStyle(appearsActive ? Color(.textOnPrimaryAction) : Color(.textSecondary))
         .padding(.horizontal, Spacing.small)
@@ -22,6 +22,6 @@ struct MainButton: View {
 }
 
 #Preview {
-  MainButton(title: "Start", symbol: "play.fill") {}
+  MainButton(title: "Start", systemImage: "play.fill") {}
     .padding()
 }

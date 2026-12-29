@@ -2,8 +2,9 @@ struct ProjectNames {
   let network: String
 
   init(_ project: Project) {
-    let letters = project.name.lowercased().map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" }
-    network = "litebox-\(String(letters.prefix(20)))-\(StableHash.text(of: project.folder))"
+    let words = project.name.lowercased().prefix(20)
+      .split(omittingEmptySubsequences: false) { !Self.isAllowed($0) }
+    network = "litebox-\(words.joined(separator: "-"))-\(StableHash.text(of: project.folder))"
   }
 
   func container(for service: Service.ID) -> String {
@@ -17,7 +18,11 @@ struct ProjectNames {
   func image(for service: Service) -> String {
     switch service.source {
     case .image(let name): name
-    case .build: container(for: service.id)
+    case .build: container(for: service.id).lowercased()
     }
+  }
+
+  private static func isAllowed(_ character: Character) -> Bool {
+    character.isASCII && (character.isLetter || character.isNumber)
   }
 }

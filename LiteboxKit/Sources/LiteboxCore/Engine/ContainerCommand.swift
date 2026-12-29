@@ -31,6 +31,10 @@ public struct ContainerCommand: Sendable {
     }
   }
 
+  func runToTheEnd(_ arguments: [String]) async throws {
+    _ = try await Task { try await run(arguments) }.value
+  }
+
   public func lines(_ arguments: [String]) -> AsyncStream<String> {
     AsyncStream { continuation in
       let output = Pipe()

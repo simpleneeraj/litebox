@@ -67,7 +67,8 @@ struct Variables {
     var rule = expression.dropFirst(name.count)
     let treatsEmptyAsMissing = rule.first == ":"
     if treatsEmptyAsMissing { rule = rule.dropFirst() }
-    let current = values[name].flatMap { treatsEmptyAsMissing && $0.isEmpty ? nil : $0 }
+    let isMissing = treatsEmptyAsMissing && values[name]?.isEmpty == true
+    let current = isMissing ? nil : values[name]
     let word = String(rule.dropFirst())
     switch rule.first {
     case "-": return try current ?? expand(word)
