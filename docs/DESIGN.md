@@ -8,5 +8,6 @@ Canvas: https://claude.ai/artifact/7Ka1otHeYb6a6GULbnhXRw. The app follows its "
 - One window, one project. Projects switch from the title bar. There is no sidebar.
 - Details open in the system inspector when a server is selected, and close when it is selected again.
 - Neutral metal colours. Green only means running and yellow only means something needs attention. Both always come with text.
-- Icons are SF Symbols. Text uses system text styles. Buttons, menus, inspector and pickers are the system's own.
+- The app icon is the server stack seen from the front, with three servers and rounded corners that match the icon tile. It has a brighter drawing for the tinted icon style. It lives in `App/Resources/AppIcon.icon` and opens in Icon Composer.
+- Icons inside the app are SF Symbols. Text uses system text styles. Buttons, menus, inspector and pickers are the system's own.
 - Reduce Motion opens the stack without movement.

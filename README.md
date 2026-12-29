@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/icon.png" alt="Litebox icon: a stack of three servers" width="128">
+
 # Litebox
 
 **Your whole project, running with one click.**
@@ -58,7 +60,7 @@ Every piece of work is an [open issue](https://github.com/simpleneeraj/litebox/i
 - **One core.** The app and the command line tool will share the same Swift package, so they always agree.
 - **Errors with a fix.** Every failure says what happened, why, and what to do next.
 - **Your data is yours.** Stopping a project will never delete its data.
-- **Light.** Native SwiftUI, no web view and no outside libraries so far. The optimised app is under 1 MB.
+- **Light.** Native SwiftUI, no web view and no outside libraries so far. The optimised app is about 3 MB.
 
 ## Build it
 
