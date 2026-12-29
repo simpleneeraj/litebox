@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/icon.png" alt="Litebox icon: a stack of three servers" width="128">
+<img src="docs/images/icon.png" alt="Litebox icon: a lit bay above two glass servers, one of them running" width="128">
 
 # Litebox
 
@@ -57,7 +57,7 @@ Restarts work only while Litebox is open. Litebox has no background service, so 
 | Release | Plan |
 | --- | --- |
 | **0.1** | Real containers, `compose.yaml` support, and `litebox up`, `down`, `ps`, `logs`, `shell`, `open` and `doctor` |
-| **0.2** | Start a folder that has no Compose file, and share a site with a temporary public link |
+| **0.2** | Start a folder that has no Compose file, share a site with a temporary public link, or forward your own domain to a service's port |
 | **0.3** | Local names such as `web.chai-shop.test`, without port numbers |
 | **0.4** | Bring images and volumes over from Docker Desktop |
 
