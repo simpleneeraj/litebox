@@ -1,0 +1,97 @@
+<div align="center">
+
+# Litebox
+
+**Your whole project, running with one click.**
+
+A native Mac app for starting a project's containers together, built for Apple's [`container`](https://github.com/apple/container) tool.
+
+![Status: in development](https://img.shields.io/badge/status-in_development-F2B01E)
+![macOS 26 or later](https://img.shields.io/badge/macOS-26%2B-141618)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-12805C)](LICENSE)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/running-light.png">
+  <img src="docs/images/running-dark.png" alt="Litebox showing four running services as a stack of servers: web, api, cache and db" width="820">
+</picture>
+
+</div>
+
+> [!IMPORTANT]
+> **Litebox is in development.** The app runs on sample projects so you can try the design. It does not start real containers yet, and there is no command line tool or download yet. Follow the [milestones](https://github.com/simpleneeraj/litebox/milestones) to see what is next.
+
+## The idea
+
+A project is rarely one container. It is a website, an API, a cache and a database that have to start in the right order and find each other.
+
+Litebox shows them as one stack of servers. Press Start and the stack opens, each service lights up as it becomes ready, and the site is one click away. Each kind of service has its own hardware, so you can tell a database from a cache at a glance.
+
+| Look inside a service | Fix a port that is taken |
+| --- | --- |
+| ![The api service selected, with its addresses, memory and logs](docs/images/service.png) | ![A blocked database with three ways to fix the port](docs/images/port.png) |
+
+## What works today
+
+With sample projects:
+
+- Start and stop a whole project from the window or the menu bar
+- See each service's address, memory and logs
+- Choose a fix when a port is already in use
+- Switch between projects from the title bar
+- Light and dark mode, and Reduce Motion
+
+## What is coming
+
+| Release | Plan |
+| --- | --- |
+| **0.1** | Real containers, `compose.yaml` support, and `litebox up`, `down`, `ps`, `logs`, `shell`, `open` and `doctor` |
+| **0.2** | Start a folder that has no Compose file, and share a site with a temporary public link |
+| **0.3** | Local names such as `web.chai-shop.test`, without port numbers |
+| **0.4** | Bring images and volumes over from Docker Desktop |
+
+Every piece of work is an [open issue](https://github.com/simpleneeraj/litebox/issues).
+
+## Principles
+
+- **Projects, not containers.** You start a project. Litebox works out the rest.
+- **One core.** The app and the command line tool will share the same Swift package, so they always agree.
+- **Errors with a fix.** Every failure says what happened, why, and what to do next.
+- **Your data is yours.** Stopping a project will never delete its data.
+- **Light.** Native SwiftUI, no web view and no outside libraries so far. The optimised app is under 1 MB.
+
+## Build it
+
+You need a Mac with Apple silicon, macOS 26 or later, and Xcode 26 or later.
+
+```sh
+git clone https://github.com/simpleneeraj/litebox.git
+cd litebox
+xcodebuild -project Litebox.xcodeproj -scheme Litebox -configuration Release -derivedDataPath build build
+open build/Build/Products/Release/Litebox.app
+```
+
+Run the tests:
+
+```sh
+swift test --package-path LiteboxKit
+```
+
+## Find your way around
+
+| Folder | What is in it |
+| --- | --- |
+| `LiteboxKit` | `LiteboxCore`, the package that holds every rule, with its tests |
+| `App/App` | Entry point, main window and menus |
+| `App/Design` | Colours, spacing, shared parts and the server drawing |
+| `App/Features` | One folder per screen |
+| `App/Services` | The project store and the sample engine |
+| `docs` | Design notes |
+
+## Out of scope
+
+Docker Engine API, Kubernetes, Windows, Linux and a custom container runtime.
+
+## License
+
+[Apache 2.0](LICENSE). Litebox is an independent project and is not affiliated with Apple.

@@ -1,0 +1,12 @@
+# Design
+
+Canvas: https://claude.ai/artifact/7Ka1otHeYb6a6GULbnhXRw. The app follows its "Server stack" page.
+
+- The project is a stack of servers and each service is one server. Packed together means off. The servers lift apart as the project starts, and start from the bottom.
+- Each kind of service has its own parts and front panel, drawn in one `Canvas` per server. A server is redrawn only when its state, selection or appearance changes. Moving it does not redraw it.
+- When the window is short, the servers sit closer together, then scroll.
+- One window, one project. Projects switch from the title bar. There is no sidebar.
+- Details open in the system inspector when a server is selected, and close when it is selected again.
+- Neutral metal colours. Green only means running and yellow only means something needs attention. Both always come with text.
+- Icons are SF Symbols. Text uses system text styles. Buttons, menus, inspector and pickers are the system's own.
+- Reduce Motion opens the stack without movement.

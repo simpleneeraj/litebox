@@ -1,0 +1,88 @@
+import Testing
+
+@testable import LiteboxCore
+
+struct ProjectTests {
+  private let conflict = PortConflict(port: 5432, program: "postgres", processID: 812, freePort: 5433)
+
+  private func makeProject() -> Project {
+    Project(
+      name: "shop", folder: "~/shop",
+      servicesInStartOrder: [
+        Service(name: "db", kind: .database, source: "postgres:17", port: 5432),
+        Service(name: "web", kind: .website, source: "./web", port: 3000),
+      ])
+  }
+
+  private func makeBlockedProject() -> Project {
+    var project = makeProject()
+    project.queueServices()
+    project.setState(.blocked(conflict), of: "db")
+    return project
+  }
+
+  @Test func startsOff() {
+    #expect(makeProject().phase == .off)
+  }
+
+  @Test func countsReadyServicesWhileStarting() {
+    var project = makeProject()
+    project.queueServices()
+    #expect(project.phase == .starting(ready: 0))
+    project.setState(.running(megabytes: 96), of: "db")
+    #expect(project.phase == .starting(ready: 1))
+  }
+
+  @Test func runsWhenEveryServiceRuns() {
+    var project = makeProject()
+    project.setState(.running(megabytes: 96), of: "db")
+    project.setState(.running(megabytes: 212), of: "web")
+    #expect(project.phase == .running)
+    #expect(project.megabytes == 308)
+  }
+
+  @Test func queueingKeepsRunningServices() {
+    var project = makeProject()
+    project.setState(.running(megabytes: 96), of: "db")
+    project.queueServices()
+    #expect(project.service("db")?.state == .running(megabytes: 96))
+    #expect(project.service("web")?.state == .waiting)
+  }
+
+  @Test func turningOffStopsEverything() {
+    var project = makeBlockedProject()
+    project.turnOff()
+    #expect(project.phase == .off)
+  }
+
+  @Test func aTakenPortBlocksTheProject() {
+    let project = makeBlockedProject()
+    #expect(project.phase == .blocked)
+    #expect(project.conflict == conflict)
+  }
+
+  @Test func aFreePortChangesOnlyTheMacAddress() {
+    var project = makeBlockedProject()
+    project.apply(.useFreePort)
+    #expect(project.service("db")?.addressFromMac == "postgres://localhost:5433")
+    #expect(project.service("db")?.addressFromServices == "postgres://db:5432")
+    #expect(project.conflict == nil)
+  }
+
+  @Test func aClosedPortLeavesNoMacAddress() {
+    var project = makeBlockedProject()
+    project.apply(.keepClosed)
+    #expect(project.service("db")?.addressFromMac == nil)
+    #expect(project.service("db")?.addressFromServices == "postgres://db:5432")
+  }
+
+  @Test func tryingAgainKeepsThePort() {
+    var project = makeBlockedProject()
+    project.apply(.tryAgain)
+    #expect(project.service("db")?.macPort == 5432)
+  }
+
+  @Test func theWebsiteIsTheOneToOpen() {
+    #expect(makeProject().website?.name == "web")
+  }
+}

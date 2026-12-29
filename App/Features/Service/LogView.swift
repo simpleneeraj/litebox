@@ -1,0 +1,75 @@
+import LiteboxCore
+import SwiftUI
+
+struct LogView: View {
+  let service: Service
+  let project: Project
+
+  @Environment(ProjectStore.self) private var store
+  @State private var lines: [LogLine] = []
+
+  private static let keptLines = 500
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.small) {
+      Label("Logs", systemImage: "text.alignleft")
+        .font(.callout)
+        .foregroundStyle(Color(.textSecondary))
+      if lines.isEmpty {
+        Text("Logs appear here when \(service.name) is running.")
+          .foregroundStyle(Color(.textSecondary))
+      } else {
+        output
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .task(id: source) { await follow() }
+  }
+
+  private var output: some View {
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: Spacing.small) {
+        ForEach(lines) { line in
+          Text(verbatim: line.text)
+            .font(.callout.monospaced())
+            .textSelection(.enabled)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .defaultScrollAnchor(.bottom, for: .sizeChanges)
+    .scrollEdgeEffectStyle(.soft, for: .top)
+  }
+
+  private var source: LogSource {
+    LogSource(project: project.id, service: service.id, isRunning: service.state.isRunning)
+  }
+
+  private func follow() async {
+    lines = []
+    guard service.state.isRunning else { return }
+    var number = 0
+    for await text in store.logs(of: service, in: project) {
+      lines.append(LogLine(id: number, text: text))
+      lines.removeFirst(max(0, lines.count - Self.keptLines))
+      number += 1
+    }
+  }
+}
+
+private struct LogLine: Identifiable {
+  let id: Int
+  let text: String
+}
+
+private struct LogSource: Equatable {
+  let project: Project.ID
+  let service: Service.ID
+  let isRunning: Bool
+}
+
+#Preview {
+  LogView(service: Project.samples[0].services[0], project: Project.samples[0])
+    .environment(ProjectStore.sample)
+    .padding()
+}
