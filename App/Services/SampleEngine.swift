@@ -14,7 +14,7 @@ nonisolated struct SampleEngine: Engine {
     }
   }
 
-  func stop(_ project: Project) async {}
+  func stop(_ project: Project) async throws {}
 
   func logs(of service: Service, in project: Project) -> AsyncStream<String> {
     let lines = sampleLogs(for: service.kind)

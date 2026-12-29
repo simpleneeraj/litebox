@@ -9,6 +9,6 @@ let package = Package(
   ],
   targets: [
     .target(name: "LiteboxCore"),
-    .testTarget(name: "LiteboxCoreTests", dependencies: ["LiteboxCore"]),
+    .testTarget(name: "LiteboxCoreTests", dependencies: ["LiteboxCore"], resources: [.copy("Fixtures")]),
   ]
 )

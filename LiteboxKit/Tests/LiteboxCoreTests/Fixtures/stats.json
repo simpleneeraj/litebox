@@ -1,0 +1,14 @@
+[
+  {
+    "blockReadBytes": 63459328,
+    "blockWriteBytes": 40493056,
+    "cpuUsageUsec": 368682,
+    "cpuUtilization": 0.0003799218940043459,
+    "id": "litebox-shop-db",
+    "memoryLimitBytes": 1073741824,
+    "memoryUsageBytes": 126660608,
+    "networkRxBytes": 11985,
+    "networkTxBytes": 602,
+    "numProcesses": 6
+  }
+]

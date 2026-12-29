@@ -3,15 +3,19 @@ public struct Service: Identifiable, Equatable, Sendable {
   public let kind: ServiceKind
   public let source: String
   public let containerPort: Int
+  public let environment: [String: String]
   public internal(set) var macPort: Int?
   public internal(set) var state = ServiceState.off
 
-  public init(name: String, kind: ServiceKind, source: String, port: Int) {
+  public init(
+    name: String, kind: ServiceKind, source: String, port: Int, environment: [String: String] = [:]
+  ) {
     self.name = name
     self.kind = kind
     self.source = source
     containerPort = port
     macPort = port
+    self.environment = environment
   }
 
   public var id: String { name }

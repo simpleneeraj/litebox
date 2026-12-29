@@ -31,7 +31,7 @@ final class ProjectStore {
     guard let project = project(id) else { return }
     startTasks[id]?.cancel()
     update(id) { $0.turnOff() }
-    startTasks[id] = Task { await engine.stop(project) }
+    startTasks[id] = Task { try? await engine.stop(project) }
   }
 
   func restart(_ serviceID: Service.ID, in id: Project.ID) {

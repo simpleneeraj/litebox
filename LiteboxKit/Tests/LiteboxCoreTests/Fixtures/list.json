@@ -1,0 +1,197 @@
+[
+  {
+    "configuration": {
+      "capAdd": [],
+      "capDrop": [],
+      "creationDate": "2026-12-29T11:43:09Z",
+      "dns": {
+        "nameservers": [],
+        "options": [],
+        "searchDomains": []
+      },
+      "id": "litebox-shop-web",
+      "image": {
+        "descriptor": {
+          "digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "size": 9218
+        },
+        "reference": "docker.io/library/alpine:latest"
+      },
+      "initProcess": {
+        "arguments": [],
+        "environment": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "executable": "true",
+        "rlimits": [],
+        "supplementalGroups": [],
+        "terminal": false,
+        "user": {
+          "id": {
+            "gid": 0,
+            "uid": 0
+          }
+        },
+        "workingDirectory": "/"
+      },
+      "labels": {
+        "litebox.config-hash": "4e5f6a7b",
+        "litebox.project": "litebox-shop",
+        "litebox.service": "web"
+      },
+      "mounts": [],
+      "networks": [
+        {
+          "network": "litebox-shop",
+          "options": {
+            "hostname": "litebox-shop-web",
+            "mtu": 1280
+          }
+        }
+      ],
+      "platform": {
+        "architecture": "arm64",
+        "os": "linux",
+        "variant": "v8"
+      },
+      "publishedPorts": [],
+      "publishedSockets": [],
+      "readOnly": false,
+      "resources": {
+        "cpuOverhead": 1,
+        "cpus": 4,
+        "memoryInBytes": 1073741824
+      },
+      "rosetta": false,
+      "runtimeHandler": "container-runtime-linux",
+      "ssh": false,
+      "sysctls": {},
+      "useInit": false,
+      "virtualization": false
+    },
+    "id": "litebox-shop-web",
+    "status": {
+      "networks": [],
+      "startedDate": "2026-12-29T11:43:10Z",
+      "state": "stopped"
+    }
+  },
+  {
+    "configuration": {
+      "capAdd": [],
+      "capDrop": [],
+      "creationDate": "2026-12-29T11:43:09Z",
+      "dns": {
+        "nameservers": [],
+        "options": [],
+        "searchDomains": []
+      },
+      "id": "litebox-shop-db",
+      "image": {
+        "descriptor": {
+          "digest": "sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325",
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "size": 10301
+        },
+        "reference": "docker.io/library/postgres:17-alpine"
+      },
+      "initProcess": {
+        "arguments": [
+          "postgres"
+        ],
+        "environment": [
+          "LANG=en_US.utf8",
+          "DOCKER_PG_LLVM_DEPS=llvm22-dev \t\tclang22",
+          "GOSU_VERSION=1.20",
+          "PG_VERSION=17.12",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "PG_SHA256=9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55",
+          "PG_MAJOR=17",
+          "PGDATA=/var/lib/postgresql/data",
+          "POSTGRES_PASSWORD=x"
+        ],
+        "executable": "docker-entrypoint.sh",
+        "rlimits": [],
+        "supplementalGroups": [],
+        "terminal": false,
+        "user": {
+          "id": {
+            "gid": 0,
+            "uid": 0
+          }
+        },
+        "workingDirectory": "/"
+      },
+      "labels": {
+        "litebox.config-hash": "0a1b2c3d",
+        "litebox.project": "litebox-shop",
+        "litebox.service": "db"
+      },
+      "mounts": [
+        {
+          "destination": "/etc/hosts",
+          "options": [],
+          "source": "/Users/me/Library/Application Support/Litebox/shop/hosts",
+          "type": {
+            "virtiofs": {}
+          }
+        }
+      ],
+      "networks": [
+        {
+          "network": "litebox-shop",
+          "options": {
+            "hostname": "litebox-shop-db",
+            "mtu": 1280
+          }
+        }
+      ],
+      "platform": {
+        "architecture": "arm64",
+        "os": "linux",
+        "variant": "v8"
+      },
+      "publishedPorts": [
+        {
+          "containerPort": 5432,
+          "count": 1,
+          "hostAddress": "127.0.0.1",
+          "hostPort": 39182,
+          "proto": "tcp"
+        }
+      ],
+      "publishedSockets": [],
+      "readOnly": false,
+      "resources": {
+        "cpuOverhead": 1,
+        "cpus": 4,
+        "memoryInBytes": 1073741824
+      },
+      "rosetta": false,
+      "runtimeHandler": "container-runtime-linux",
+      "ssh": false,
+      "stopSignal": "SIGINT",
+      "sysctls": {},
+      "useInit": false,
+      "virtualization": false
+    },
+    "id": "litebox-shop-db",
+    "status": {
+      "networks": [
+        {
+          "hostname": "litebox-shop-db",
+          "ipv4Address": "192.168.66.3/24",
+          "ipv4Gateway": "192.168.66.1",
+          "ipv6Address": "fd4a:f039:4c33:76ff:f057:27ff:fe91:b72d/64",
+          "macAddress": "f2:57:27:91:b7:2d",
+          "mtu": 1280,
+          "network": "litebox-shop",
+          "variant": "reserved"
+        }
+      ],
+      "startedDate": "2026-12-29T11:43:10Z",
+      "state": "running"
+    }
+  }
+]
