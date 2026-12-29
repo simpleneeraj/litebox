@@ -9,4 +9,15 @@ struct ProjectNames {
   func container(for service: Service.ID) -> String {
     "\(network)-\(service)"
   }
+
+  func volume(_ name: String) -> String {
+    "\(network)-\(name)"
+  }
+
+  func image(for service: Service) -> String {
+    switch service.source {
+    case .image(let name): name
+    case .build: container(for: service.id)
+    }
+  }
 }

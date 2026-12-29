@@ -37,4 +37,10 @@ struct ContainerOutputTests {
     let command = ContainerCommand(executable: URL(filePath: "/nowhere/container"))
     await #expect(throws: EngineError.notInstalled) { try await command.run(["list"]) }
   }
+
+  @Test func errorsLeaveOutTheDownloadProgress() {
+    let text = "[1/6] Fetching image [0s]\nError: image not found\n"
+    #expect(ContainerCommand.reason(in: text) == "image not found")
+    #expect(ContainerCommand.reason(in: " plain \n") == "plain")
+  }
 }

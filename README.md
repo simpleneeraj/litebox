@@ -97,3 +97,5 @@ Docker Engine API, Kubernetes, Windows, Linux and a custom container runtime.
 ## License
 
 [Apache 2.0](LICENSE). Litebox is an independent project and is not affiliated with Apple.
+
+Compose files are read with [Yams](https://github.com/jpsim/Yams), under the MIT license.

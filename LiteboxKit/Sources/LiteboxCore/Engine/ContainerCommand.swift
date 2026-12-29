@@ -23,8 +23,7 @@ public struct ContainerCommand: Sendable {
       let status = await exits.first { _ in true }
       try Task.checkCancellation()
       guard status == 0 else {
-        throw EngineError.commandFailed(
-          command: arguments.first ?? "", reason: reason.trimmingCharacters(in: .whitespacesAndNewlines))
+        throw EngineError.commandFailed(command: arguments.first ?? "", reason: Self.reason(in: reason))
       }
       return result
     } onCancel: {
@@ -58,6 +57,11 @@ public struct ContainerCommand: Sendable {
         process.terminate()
       }
     }
+  }
+
+  static func reason(in errorText: String) -> String {
+    let start = errorText.range(of: "Error: ")?.upperBound ?? errorText.startIndex
+    return errorText[start...].trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
   private func launch(

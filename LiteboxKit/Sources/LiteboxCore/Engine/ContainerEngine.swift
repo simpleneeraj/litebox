@@ -18,7 +18,7 @@ public struct ContainerEngine: Engine {
     let existing = try await containers(of: project)
     try await createNetwork(names.network)
     try hosts.write(existing)
-    let arguments = RunArguments(service: service, names: names, hostsFile: hosts.url)
+    let arguments = RunArguments(service: service, project: project, hostsFile: hosts.url)
     try await run(arguments, replacing: existing.first { $0.service == service.name })
     try hosts.write(try await containers(of: project))
     return try await megabytes(of: service, id: names.container(for: service.id))
@@ -36,7 +36,7 @@ public struct ContainerEngine: Engine {
     if !ids.isEmpty {
       _ = try await command.run(["delete", "--force"] + ids)
     }
-    if try await networks().contains(names.network) {
+    if try await self.names(of: "network").contains(names.network) {
       _ = try await command.run(["network", "delete", names.network])
     }
     try HostsFile(project: project, names: names, support: support).remove()
@@ -53,26 +53,56 @@ public struct ContainerEngine: Engine {
   }
 
   private func run(_ arguments: RunArguments, replacing existing: ServiceContainer?) async throws {
-    guard let existing else {
-      _ = try await command.run(arguments.all)
-      return
-    }
-    guard existing.configHash == arguments.configHash else {
-      _ = try await command.run(["delete", "--force", existing.id])
-      _ = try await command.run(arguments.all)
+    guard let existing, existing.configHash == arguments.configHash else {
+      try await replace(existing, with: arguments)
       return
     }
     guard !existing.isRunning else { return }
     _ = try await command.run(["start", existing.id])
   }
 
+  private func replace(_ existing: ServiceContainer?, with arguments: RunArguments) async throws {
+    if let build = arguments.build {
+      _ = try await command.run(build)
+    }
+    try await createVolumes(for: arguments)
+    if let existing {
+      _ = try await command.run(["delete", "--force", existing.id])
+    }
+    _ = try await command.run(arguments.all)
+  }
+
+  private func createVolumes(for arguments: RunArguments) async throws {
+    let existing = try await names(of: "volume")
+    for volume in arguments.newVolumes where !existing.contains(volume.name) {
+      _ = try await command.run(volume.create)
+      do {
+        _ = try await command.run(volume.fill)
+      } catch {
+        _ = try await command.run(["volume", "delete", volume.name])
+        try Task.checkCancellation()
+        guard try await hasImage(volume.image) else { throw error }
+        _ = try await command.run(volume.create)
+      }
+    }
+  }
+
+  private func hasImage(_ name: String) async throws -> Bool {
+    do {
+      _ = try await command.run(["image", "inspect", name])
+      return true
+    } catch EngineError.commandFailed {
+      return false
+    }
+  }
+
   private func createNetwork(_ name: String) async throws {
-    guard try await !networks().contains(name) else { return }
+    guard try await !names(of: "network").contains(name) else { return }
     _ = try await command.run(["network", "create", "--label", "\(ContainerLabel.project)=\(name)", name])
   }
 
-  private func networks() async throws -> [String] {
-    try await command.run(["network", "list", "--quiet"]).split(separator: "\n").map(String.init)
+  private func names(of resource: String) async throws -> [String] {
+    try await command.run([resource, "list", "--quiet"]).split(separator: "\n").map(String.init)
   }
 
   private func megabytes(of service: Service, id: String) async throws -> Int {

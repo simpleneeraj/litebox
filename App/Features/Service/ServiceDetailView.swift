@@ -34,7 +34,7 @@ struct ServiceDetailView: View {
             .foregroundStyle(Color(.textSecondary))
         }
         .font(.title2.weight(.semibold))
-        Text(verbatim: service.source)
+        Text(verbatim: service.source.title)
           .foregroundStyle(Color(.textSecondary))
       }
       Spacer()

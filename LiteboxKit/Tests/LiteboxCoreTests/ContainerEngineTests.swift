@@ -3,7 +3,7 @@ import Testing
 
 @testable import LiteboxCore
 
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["LITEBOX_REAL_ENGINE"] != nil))
+@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["LITEBOX_REAL_ENGINE"] != nil))
 struct ContainerEngineTests {
   private let support = URL.temporaryDirectory.appending(path: UUID().uuidString)
 
@@ -14,7 +14,7 @@ struct ContainerEngineTests {
   }
 
   private func service(_ name: String, port: Int, source: String = "nginx:alpine") -> Service {
-    Service(name: name, kind: .website, source: source, port: port)
+    Service(name: name, kind: .website, source: .image(source), port: port)
   }
 
   private func withProject(
@@ -24,10 +24,18 @@ struct ContainerEngineTests {
       try await body(project)
     } catch {
       try? await engine.delete(project)
+      try? await deleteVolumes(of: project)
       throw error
     }
     try await engine.delete(project)
     #expect(try await engine.containers(of: project).isEmpty)
+  }
+
+  private func deleteVolumes(of project: Project) async throws {
+    let volumes = try await ContainerCommand().run(["volume", "list", "--quiet"]).split(separator: "\n")
+    for volume in volumes where volume.hasPrefix(ProjectNames(project).network) {
+      _ = try await ContainerCommand().run(["volume", "delete", String(volume)])
+    }
   }
 
   private func fetch(_ host: String, from service: Service, in project: Project) async throws -> String {
@@ -61,8 +69,7 @@ struct ContainerEngineTests {
       let first = try await engine.containers(of: project)
       _ = try await engine.start(api, in: project)
       #expect(try await engine.containers(of: project) == first)
-      let changed = Service(
-        name: "api", kind: .website, source: "nginx:alpine", port: 39_204, environment: ["A": "1"])
+      let changed = service("api", port: 39_204)
       _ = try await engine.start(changed, in: project)
       let second = try await engine.containers(of: project)
       #expect(second.count == 1)
@@ -95,5 +102,53 @@ struct ContainerEngineTests {
       }
       #expect(lines.joined().contains("POSTGRES_PASSWORD"))
     }
+  }
+
+  @Test func aComposeProjectBuildsAndKeepsItsDataWhenDeleted() async throws {
+    let folder = support.appending(path: "shop")
+    try FileManager.default.createDirectory(
+      at: folder.appending(path: "web"), withIntermediateDirectories: true)
+    try """
+    services:
+      web:
+        build: ./web
+        depends_on: [db]
+      db:
+        image: postgres:17-alpine
+        environment: { POSTGRES_PASSWORD: x }
+        volumes: [data:/var/lib/postgresql/data]
+    volumes:
+      data:
+    """.write(to: folder.appending(path: "compose.yaml"), atomically: true, encoding: .utf8)
+    try """
+    FROM nginx:alpine
+    RUN echo built-by-litebox > /usr/share/nginx/html/index.html
+    """.write(to: folder.appending(path: "web/Dockerfile"), atomically: true, encoding: .utf8)
+    let project = try ComposeProject(folder: folder, environment: [:]).project
+    let names = ProjectNames(project)
+    let database = names.container(for: "db")
+
+    try await withProject(project) { project in
+      for service in project.services { _ = try await engine.start(service, in: project) }
+      #expect(
+        try await fetch("localhost", from: project.services[1], in: project).contains("built-by-litebox"))
+      try await query("create table kept(i int)", in: database)
+    }
+    try await withProject(project) { project in
+      _ = try await engine.start(project.services[0], in: project)
+      #expect(try await query("\\dt", in: database).contains("kept"))
+    }
+    try await deleteVolumes(of: project)
+    _ = try await ContainerCommand().run(["image", "delete", names.container(for: "web")])
+  }
+
+  @discardableResult
+  private func query(_ sql: String, in container: String) async throws -> String {
+    for _ in 1...20 {
+      let ready = try? await ContainerCommand().run(["exec", container, "pg_isready", "-h", "localhost"])
+      if ready != nil { break }
+      try await Task.sleep(for: .milliseconds(500))
+    }
+    return try await ContainerCommand().run(["exec", container, "psql", "-U", "postgres", "-tAc", sql])
   }
 }

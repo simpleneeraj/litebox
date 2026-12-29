@@ -9,8 +9,8 @@ struct ProjectTests {
     Project(
       name: "shop", folder: "~/shop",
       servicesInStartOrder: [
-        Service(name: "db", kind: .database, source: "postgres:17", port: 5432),
-        Service(name: "web", kind: .website, source: "./web", port: 3000),
+        Service(name: "db", kind: .database, source: .image("postgres:17"), port: 5432),
+        Service(name: "web", kind: .website, source: .build(BuildSettings(folder: "./web")), port: 3000),
       ])
   }
 

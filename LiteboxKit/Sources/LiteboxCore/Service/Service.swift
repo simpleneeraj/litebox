@@ -1,21 +1,24 @@
 public struct Service: Identifiable, Equatable, Sendable {
   public let name: String
   public let kind: ServiceKind
-  public let source: String
-  public let containerPort: Int
-  public let environment: [String: String]
+  public let source: ServiceSource
+  public let containerPort: Int?
+  public let settings: ServiceSettings
   public internal(set) var macPort: Int?
   public internal(set) var state = ServiceState.off
+  var scheme: String
 
   public init(
-    name: String, kind: ServiceKind, source: String, port: Int, environment: [String: String] = [:]
+    name: String, kind: ServiceKind, source: ServiceSource, port: Int?,
+    settings: ServiceSettings = ServiceSettings()
   ) {
     self.name = name
     self.kind = kind
     self.source = source
+    self.settings = settings
     containerPort = port
     macPort = port
-    self.environment = environment
+    scheme = kind.scheme
   }
 
   public var id: String { name }
@@ -25,10 +28,10 @@ public struct Service: Identifiable, Equatable, Sendable {
   }
 
   public var addressFromMac: String? {
-    host.map { "\(kind.scheme)://\($0)" }
+    host.map { "\(scheme)://\($0)" }
   }
 
-  public var addressFromServices: String {
-    "\(kind.scheme)://\(name):\(containerPort)"
+  public var addressFromServices: String? {
+    containerPort.map { "\(scheme)://\(name):\($0)" }
   }
 }
