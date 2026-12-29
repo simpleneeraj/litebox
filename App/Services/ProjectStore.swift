@@ -6,7 +6,7 @@ final class ProjectStore {
   private(set) var projects: [Project]
 
   @ObservationIgnored private let engine: any Engine
-  @ObservationIgnored private var startTasks: [Project.ID: Task<Void, Never>] = [:]
+  @ObservationIgnored private var tasks: [Project.ID: Task<Void, Never>] = [:]
 
   init(projects: [Project], engine: any Engine) {
     self.projects = projects
@@ -23,20 +23,22 @@ final class ProjectStore {
 
   func start(_ id: Project.ID) {
     update(id) { $0.queueServices() }
-    startTasks[id]?.cancel()
-    startTasks[id] = Task { await startWaitingServices(in: id) }
+    replaceTask(of: id) { await $0.run(id) }
   }
 
   func stop(_ id: Project.ID) {
     guard let project = project(id) else { return }
-    startTasks[id]?.cancel()
     update(id) { $0.turnOff() }
-    startTasks[id] = Task { try? await engine.stop(project) }
+    replaceTask(of: id) { try? await $0.engine.stop(project.services, in: project) }
   }
 
   func restart(_ serviceID: Service.ID, in id: Project.ID) {
+    guard let project = project(id), let service = project.service(serviceID) else { return }
     update(id) { $0.setState(.waiting, of: serviceID) }
-    start(id)
+    replaceTask(of: id) {
+      try? await $0.engine.stop([service], in: project)
+      await $0.run(id)
+    }
   }
 
   func apply(_ fix: PortFix, in id: Project.ID) {
@@ -48,25 +50,21 @@ final class ProjectStore {
     engine.logs(of: service, in: project)
   }
 
-  private func startWaitingServices(in id: Project.ID) async {
-    guard let project = project(id) else { return }
-    for service in project.services where service.state == .waiting {
-      update(id) { $0.setState(.starting, of: service.id) }
-      let state = await started(service, in: project)
-      guard !Task.isCancelled else { return }
-      update(id) { $0.setState(state, of: service.id) }
-      guard state.isRunning else { return }
+  private func replaceTask(of id: Project.ID, with work: @escaping (ProjectStore) async -> Void) {
+    let previous = tasks[id]
+    previous?.cancel()
+    tasks[id] = Task {
+      await previous?.value
+      await work(self)
     }
   }
 
-  private func started(_ service: Service, in project: Project) async -> ServiceState {
-    do {
-      return .running(megabytes: try await engine.start(service, in: project))
-    } catch let conflict as PortConflict {
-      return .blocked(conflict)
-    } catch {
-      return .off
+  private func run(_ id: Project.ID) async {
+    guard let project = project(id) else { return }
+    let runner = ProjectRunner(project: project, engine: engine) { [weak self] service, state in
+      await self?.update(id) { $0.setState(state, of: service) }
     }
+    await runner.run()
   }
 
   private func update(_ id: Project.ID, _ change: (inout Project) -> Void) {

@@ -18,9 +18,11 @@ struct HostsFile {
   }
 
   func write(_ containers: [ServiceContainer]) throws {
+    let text = text(for: containers)
+    guard text != (try? String(contentsOf: url, encoding: .utf8)) else { return }
     try FileManager.default.createDirectory(
       at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try text(for: containers).write(to: url, atomically: false, encoding: .utf8)
+    try text.write(to: url, atomically: false, encoding: .utf8)
   }
 
   func remove() throws {

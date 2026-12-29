@@ -3,12 +3,21 @@ public enum ServiceState: Equatable, Sendable {
   case waiting
   case starting
   case running(megabytes: Int)
+  case finished
   case blocked(PortConflict)
+  case failed(ServiceFailure)
 
   public var isRunning: Bool { megabytes != nil }
+
+  public var isReady: Bool { isRunning || self == .finished }
 
   public var megabytes: Int? {
     guard case .running(let megabytes) = self else { return nil }
     return megabytes
+  }
+
+  public var failure: ServiceFailure? {
+    guard case .failed(let failure) = self else { return nil }
+    return failure
   }
 }

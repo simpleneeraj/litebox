@@ -7,9 +7,9 @@ nonisolated enum ServerLight {
 
   init(_ state: ServiceState) {
     switch state {
-    case .off, .waiting, .starting: self = .off
+    case .off, .waiting, .starting, .finished: self = .off
     case .running: self = .running
-    case .blocked: self = .blocked
+    case .blocked, .failed: self = .blocked
     }
   }
 }

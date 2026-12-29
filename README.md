@@ -21,7 +21,7 @@ A native Mac app for starting a project's containers together, built for Apple's
 </div>
 
 > [!IMPORTANT]
-> **Litebox is in development.** The app runs on sample projects so you can try the design. It does not start real containers yet, and there is no command line tool or download yet. Follow the [milestones](https://github.com/simpleneeraj/litebox/milestones) to see what is next.
+> **Litebox is in development.** The app runs on sample projects so you can try the design. The core can already run a `compose.yaml` project on Apple's `container` tool, but the app does not open your own folders yet, and there is no command line tool or download. Follow the [milestones](https://github.com/simpleneeraj/litebox/milestones) to see what is next.
 
 ## The idea
 
@@ -43,6 +43,15 @@ With sample projects:
 - Switch between projects from the title bar
 - Light and dark mode, and Reduce Motion
 
+In the core, covered by tests with real containers:
+
+- Read `compose.yaml` and build or download each image
+- Start services in order and wait until each one is ready
+- Reach other services by name, without an administrator password
+- Restart a service that crashes, and stop trying after five times in a minute
+
+Restarts work only while Litebox is open. Litebox has no background service, so nothing restarts a service after you quit.
+
 ## What is coming
 
 | Release | Plan |
@@ -60,7 +69,7 @@ Every piece of work is an [open issue](https://github.com/simpleneeraj/litebox/i
 - **One core.** The app and the command line tool will share the same Swift package, so they always agree.
 - **Errors with a fix.** Every failure says what happened, why, and what to do next.
 - **Your data is yours.** Stopping a project will never delete its data.
-- **Light.** Native SwiftUI, no web view and no outside libraries so far. The optimised app is about 3 MB.
+- **Light.** Native SwiftUI, no web view and one small outside library, for reading YAML. The optimised app is about 3 MB.
 
 ## Build it
 
@@ -79,6 +88,8 @@ Run the tests:
 swift test --package-path LiteboxKit
 ```
 
+To include the tests that start real containers, install [Apple's container tool](https://github.com/apple/container/releases) and set `LITEBOX_REAL_ENGINE=1`.
+
 ## Find your way around
 
 | Folder | What is in it |
@@ -88,7 +99,7 @@ swift test --package-path LiteboxKit
 | `App/Design` | Colours, spacing, shared parts and the server drawing |
 | `App/Features` | One folder per screen |
 | `App/Services` | The project store and the sample engine |
-| `docs` | Design notes |
+| `docs` | Design and engine notes |
 
 ## Out of scope
 

@@ -3,9 +3,14 @@ import Testing
 
 @testable import LiteboxCore
 
+private let keepsNetworksApart = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+  OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0))
+
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["LITEBOX_REAL_ENGINE"] != nil))
 struct ContainerEngineTests {
   private let support = URL.temporaryDirectory.appending(path: UUID().uuidString)
+
+  private let hostsFileDelay = Duration.seconds(1.5)
 
   private var engine: ContainerEngine { ContainerEngine(support: support) }
 
@@ -13,8 +18,10 @@ struct ContainerEngineTests {
     Project(name: "spike-\(name)", folder: support.path, servicesInStartOrder: services)
   }
 
-  private func service(_ name: String, port: Int, source: String = "nginx:alpine") -> Service {
-    Service(name: name, kind: .website, source: .image(source), port: port)
+  private func service(_ name: String, macPort: Int? = nil, source: String = "nginx:alpine") -> Service {
+    var service = Service(name: name, kind: .website, source: .image(source), port: 80)
+    service.macPort = macPort
+    return service
   }
 
   private func withProject(
@@ -31,6 +38,20 @@ struct ContainerEngineTests {
     #expect(try await engine.containers(of: project).isEmpty)
   }
 
+  private func expectReady(_ service: Service, in project: Project) async throws {
+    for _ in 1...20 {
+      if try await engine.readiness(of: service, in: project) == .ready { return }
+      try await Task.sleep(for: .milliseconds(250))
+    }
+    Issue.record("\(service.name) never got ready")
+  }
+
+  private func queued(_ project: Project) -> Project {
+    var project = project
+    project.queueServices()
+    return project
+  }
+
   private func deleteVolumes(of project: Project) async throws {
     let volumes = try await ContainerCommand().run(["volume", "list", "--quiet"]).split(separator: "\n")
     for volume in volumes where volume.hasPrefix(ProjectNames(project).network) {
@@ -40,37 +61,58 @@ struct ContainerEngineTests {
 
   private func fetch(_ host: String, from service: Service, in project: Project) async throws -> String {
     let id = ProjectNames(project).container(for: service.id)
-    return try await ContainerCommand().run(["exec", id, "wget", "-qO-", "-T", "3", "http://\(host)"])
+    let request = ["exec", id, "wget", "-qO-", "-T", "3", "http://\(host)"]
+    do {
+      return try await ContainerCommand().run(request)
+    } catch EngineError.commandFailed {
+      try await Task.sleep(for: hostsFileDelay)
+      return try await ContainerCommand().run(request)
+    }
   }
 
   @Test func servicesFindEachOtherByNameAfterARestart() async throws {
-    var api = service("api", port: 39_201)
-    var web = service("web", port: 39_202)
-    api.macPort = nil
-    web.macPort = nil
+    let api = service("api")
+    let web = service("web")
     try await withProject(project("names", services: [api, web])) { project in
-      #expect(try await engine.start(api, in: project) > 0)
-      _ = try await engine.start(web, in: project)
+      try await engine.start(api, in: project)
+      try await expectReady(api, in: project)
+      #expect(try await engine.megabytes(of: api, in: project) > 0)
+      try await engine.start(web, in: project)
+      try await expectReady(web, in: project)
       #expect(try await fetch("api", from: web, in: project).contains("nginx"))
       #expect(try await fetch("web", from: api, in: project).contains("nginx"))
-      try await engine.stop(project)
+      try await engine.stop([api], in: project)
+      #expect(try await engine.condition(of: api, in: project) != .running)
+      #expect(try await engine.condition(of: web, in: project) == .running)
+      try await engine.start(api, in: project)
+      try await expectReady(api, in: project)
+      #expect(try await fetch("api", from: web, in: project).contains("nginx"))
+    }
+  }
+
+  @Test(.enabled(if: keepsNetworksApart, "macOS before 27.3 can cut off a network that comes back"))
+  func aWholeProjectStartsAgain() async throws {
+    let api = service("api")
+    let web = service("web")
+    try await withProject(project("again", services: [api, web])) { project in
+      for service in project.services { try await engine.start(service, in: project) }
+      try await engine.stop(project.services, in: project)
       #expect(try await engine.containers(of: project).allSatisfy { !$0.isRunning })
-      _ = try await engine.start(web, in: project)
-      _ = try await engine.start(api, in: project)
+      for service in project.services.reversed() { try await engine.start(service, in: project) }
+      try await expectReady(api, in: project)
       #expect(try await fetch("api", from: web, in: project).contains("nginx"))
     }
   }
 
   @Test func aNewSettingReplacesTheContainerAndTheSameOneKeepsIt() async throws {
-    var api = service("api", port: 39_203)
-    api.macPort = nil
+    let api = service("api")
     try await withProject(project("reuse", services: [api])) { project in
-      _ = try await engine.start(api, in: project)
+      try await engine.start(api, in: project)
       let first = try await engine.containers(of: project)
-      _ = try await engine.start(api, in: project)
+      try await engine.start(api, in: project)
       #expect(try await engine.containers(of: project) == first)
-      let changed = service("api", port: 39_204)
-      _ = try await engine.start(changed, in: project)
+      let changed = service("api", macPort: 39_204)
+      try await engine.start(changed, in: project)
       let second = try await engine.containers(of: project)
       #expect(second.count == 1)
       #expect(second.first?.configHash != first.first?.configHash)
@@ -78,29 +120,46 @@ struct ContainerEngineTests {
   }
 
   @Test func followsLogs() async throws {
-    var api = service("api", port: 39_205)
-    api.macPort = nil
+    let api = service("api")
     try await withProject(project("logs", services: [api])) { project in
-      _ = try await engine.start(api, in: project)
+      try await engine.start(api, in: project)
       let line = await engine.logs(of: api, in: project).first { _ in true }
       #expect(line != nil)
     }
   }
 
-  @Test func reportsAServiceThatStopsAtOnce() async throws {
-    let db = service("db", port: 39_206, source: "postgres:17-alpine")
+  @Test func readsTheExitCodeAndLastLinesOfAStoppedService() async throws {
+    let db = service("db", source: "postgres:17-alpine")
     try await withProject(project("crash", services: [db])) { project in
-      let error = await #expect(throws: EngineError.self) {
-        for _ in 1...5 {
-          _ = try await engine.start(db, in: project)
-          try await Task.sleep(for: .seconds(1))
-        }
+      try await engine.start(db, in: project)
+      var condition = try await engine.condition(of: db, in: project)
+      for _ in 1...20 where condition == .running {
+        try await Task.sleep(for: .milliseconds(250))
+        condition = try await engine.condition(of: db, in: project)
       }
-      guard case .stoppedAtOnce("db", let lines) = error else {
-        Issue.record("Unexpected error: \(String(describing: error))")
-        return
-      }
-      #expect(lines.joined().contains("POSTGRES_PASSWORD"))
+      #expect(condition == .stopped(exitCode: 1))
+      #expect(try await engine.lastLines(of: db, in: project).joined().contains("POSTGRES_PASSWORD"))
+    }
+  }
+
+  @Test func healthChecksPassFailAndTimeOut() async throws {
+    var checks: [Service] = []
+    for (name, command) in [("pass", ["true"]), ("fail", ["false"]), ("slow", ["sleep", "9"])] {
+      var settings = ServiceSettings()
+      settings.healthCheck = HealthCheck(command: command)
+      settings.healthCheck?.timeout = .seconds(1)
+      var service = Service(
+        name: name, kind: .api, source: .image("nginx:alpine"), port: 80, settings: settings)
+      service.macPort = nil
+      checks.append(service)
+    }
+    try await withProject(project("health", services: checks)) { project in
+      for service in checks { try await engine.start(service, in: project) }
+      #expect(try await engine.readiness(of: checks[0], in: project) == .ready)
+      #expect(try await engine.readiness(of: checks[1], in: project) == .notYet)
+      let start = ContinuousClock.now
+      #expect(try await engine.readiness(of: checks[2], in: project) == .notYet)
+      #expect(ContinuousClock.now - start < .seconds(3))
     }
   }
 
@@ -129,13 +188,19 @@ struct ContainerEngineTests {
     let database = names.container(for: "db")
 
     try await withProject(project) { project in
-      for service in project.services { _ = try await engine.start(service, in: project) }
+      let states = StateLog()
+      let runner = ProjectRunner(project: queued(project), engine: engine) { await states.add($0, $1) }
+      let running = Task { await runner.run() }
+      #expect(await states.waits(for: project.services.count))
+      #expect(await states.readyOrder == ["db", "web"])
+      running.cancel()
+      await running.value
       #expect(
         try await fetch("localhost", from: project.services[1], in: project).contains("built-by-litebox"))
       try await query("create table kept(i int)", in: database)
     }
     try await withProject(project) { project in
-      _ = try await engine.start(project.services[0], in: project)
+      try await engine.start(project.services[0], in: project)
       #expect(try await query("\\dt", in: database).contains("kept"))
     }
     try await deleteVolumes(of: project)

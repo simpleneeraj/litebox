@@ -42,11 +42,14 @@ struct LogView: View {
   }
 
   private var source: LogSource {
-    LogSource(project: project.id, service: service.id, isRunning: service.state.isRunning)
+    LogSource(
+      project: project.id, service: service.id, isRunning: service.state.isRunning,
+      failure: service.state.failure)
   }
 
   private func follow() async {
-    lines = []
+    let lastLines = service.state.failure?.lastLines ?? []
+    lines = lastLines.enumerated().map { LogLine(id: $0.offset, text: $0.element) }
     guard service.state.isRunning else { return }
     var number = 0
     for await text in store.logs(of: service, in: project) {
@@ -66,6 +69,7 @@ private struct LogSource: Equatable {
   let project: Project.ID
   let service: Service.ID
   let isRunning: Bool
+  let failure: ServiceFailure?
 }
 
 #Preview {

@@ -1,12 +1,21 @@
 import LiteboxCore
 
 nonisolated struct SampleEngine: Engine {
-  func start(_ service: Service, in project: Project) async throws -> Int {
+  func start(_ service: Service, in project: Project) async throws {
     try await Task.sleep(for: .milliseconds(700))
     if project.name == "notes-ai", service.macPort == PortConflict.sample.port {
       throw PortConflict.sample
     }
-    return switch service.kind {
+  }
+
+  func stop(_ services: [Service], in project: Project) async throws {}
+
+  func condition(of service: Service, in project: Project) async throws -> ServiceCondition { .running }
+
+  func readiness(of service: Service, in project: Project) async throws -> Readiness { .ready }
+
+  func megabytes(of service: Service, in project: Project) async throws -> Int {
+    switch service.kind {
     case .website: 212
     case .api: 148
     case .cache: 24
@@ -14,7 +23,9 @@ nonisolated struct SampleEngine: Engine {
     }
   }
 
-  func stop(_ project: Project) async throws {}
+  func lastLines(of service: Service, in project: Project) async throws -> [String] {
+    sampleLogs(for: service.kind)
+  }
 
   func logs(of service: Service, in project: Project) -> AsyncStream<String> {
     let lines = sampleLogs(for: service.kind)

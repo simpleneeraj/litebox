@@ -43,4 +43,25 @@ struct ContainerOutputTests {
     #expect(ContainerCommand.reason(in: text) == "image not found")
     #expect(ContainerCommand.reason(in: " plain \n") == "plain")
   }
+
+  @Test func readsThePortsOtherServicesCanReach() {
+    let table = """
+      sl  local_address rem_address   st tx_queue rx_queue
+       0: 00000000:1538 00000000:0000 0A 00000000:00000000
+       1: 0100007F:1F90 00000000:0000 0A 00000000:00000000
+       2: 0242A8C0:C001 0142A8C0:0050 01 00000000:00000000
+       0: 00000000000000000000000000000000:0050 00000000000000000000000000000000:0000 0A 0
+      """
+    #expect(OpenPorts.ports(in: table) == [5432, 80])
+  }
+
+  @Test func readsTheLastExitCodeOfTheRightProcess() {
+    let log = """
+      2026-12-29T12:24:39.757Z info vminitd: id: shop-db, status: 3 managed process exit
+      2026-12-29T12:24:41.100Z info vminitd: id: shop-db, status: 137 managed process exit
+      2026-12-29T12:24:42.000Z info vminitd: id: 0b809df9, status: 1 managed process exit
+      """
+    #expect(ExitCode.last(of: "shop-db", in: log) == 137)
+    #expect(ExitCode.last(of: "shop-web", in: log) == nil)
+  }
 }

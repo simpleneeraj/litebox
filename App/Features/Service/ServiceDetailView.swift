@@ -17,12 +17,17 @@ struct ServiceDetailView: View {
       if let megabytes = service.state.megabytes {
         MemoryMeter(megabytes: megabytes)
       }
+      if let failure = service.state.failure {
+        FailureNote(failure: failure)
+      }
       Divider()
       LogView(service: service, project: project)
     }
     .padding(Spacing.large)
     .frame(maxHeight: .infinity, alignment: .top)
   }
+
+  private var canRestart: Bool { service.state.isReady || service.state.failure != nil }
 
   private var header: some View {
     HStack(alignment: .top) {
@@ -41,7 +46,7 @@ struct ServiceDetailView: View {
       Button("Restart", systemImage: "arrow.clockwise") {
         store.restart(service.id, in: project.id)
       }
-      .disabled(!service.state.isRunning)
+      .disabled(!canRestart)
     }
   }
 }

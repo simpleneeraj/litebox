@@ -12,9 +12,9 @@ public struct Project: Identifiable, Equatable, Sendable {
   public var id: String { folder }
 
   public var phase: ProjectPhase {
-    if blockedService != nil { return .blocked }
+    if blockedService != nil || services.contains(where: { $0.state.failure != nil }) { return .blocked }
     if services.allSatisfy({ $0.state == .off }) { return .off }
-    let ready = services.count { $0.state.isRunning }
+    let ready = services.count { $0.state.isReady }
     return ready == services.count ? .running : .starting(ready: ready)
   }
 
@@ -44,7 +44,7 @@ public struct Project: Identifiable, Equatable, Sendable {
   }
 
   public mutating func queueServices() {
-    for index in services.indices where !services[index].state.isRunning {
+    for index in services.indices where !services[index].state.isReady {
       services[index].state = .waiting
     }
   }

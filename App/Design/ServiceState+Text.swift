@@ -8,6 +8,8 @@ extension ServiceState {
     case .waiting: "Waiting"
     case .starting: "Starting"
     case .running: "Running"
+    case .finished: "Finished"
+    case .failed: "Needs attention"
     case .blocked(let conflict): "Port \(conflict.port.formatted(.number.grouping(.never))) is taken"
     }
   }

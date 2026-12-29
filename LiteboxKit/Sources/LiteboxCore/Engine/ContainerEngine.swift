@@ -12,7 +12,7 @@ public struct ContainerEngine: Engine {
     self.support = support
   }
 
-  public func start(_ service: Service, in project: Project) async throws -> Int {
+  public func start(_ service: Service, in project: Project) async throws {
     let names = ProjectNames(project)
     let hosts = HostsFile(project: project, names: names, support: support)
     let existing = try await containers(of: project)
@@ -21,13 +21,33 @@ public struct ContainerEngine: Engine {
     let arguments = RunArguments(service: service, project: project, hostsFile: hosts.url)
     try await run(arguments, replacing: existing.first { $0.service == service.name })
     try hosts.write(try await containers(of: project))
-    return try await megabytes(of: service, id: names.container(for: service.id))
   }
 
-  public func stop(_ project: Project) async throws {
-    let running = try await containers(of: project).filter(\.isRunning).map(\.id)
+  public func stop(_ services: [Service], in project: Project) async throws {
+    let names = Set(services.map(\.name))
+    let running = try await containers(of: project).filter { $0.isRunning && names.contains($0.service) }
     guard !running.isEmpty else { return }
-    _ = try await command.run(["stop"] + running)
+    _ = try await command.run(["stop"] + running.map(\.id))
+  }
+
+  public func condition(of service: Service, in project: Project) async throws -> ServiceCondition {
+    let container = try await containers(of: project).first { $0.service == service.name }
+    guard let container else { return .stopped(exitCode: nil) }
+    guard !container.isRunning else { return .running }
+    let bootLog = try await command.run(["logs", "--boot", container.id])
+    return .stopped(exitCode: ExitCode.last(of: container.id, in: bootLog))
+  }
+
+  public func readiness(of service: Service, in project: Project) async throws -> Readiness {
+    let id = ProjectNames(project).container(for: service.id)
+    if let check = service.settings.healthCheck {
+      return try await output(of: check.command, in: id, within: check.timeout) == nil ? .notYet : .ready
+    }
+    let table = ["cat", "/proc/net/tcp", "/proc/net/tcp6"]
+    guard let port = service.containerPort,
+      let text = try await output(of: table, in: id, within: .seconds(10))
+    else { return .unknown }
+    return OpenPorts.ports(in: text).contains(port) ? .ready : .notYet
   }
 
   public func delete(_ project: Project) async throws {
@@ -46,6 +66,17 @@ public struct ContainerEngine: Engine {
     let label = "\(ContainerLabel.project)=\(ProjectNames(project).network)"
     let json = try await command.run(["list", "--all", "--label", label, "--format", "json"])
     return try decode([ServiceContainer].self, from: json)
+  }
+
+  public func megabytes(of service: Service, in project: Project) async throws -> Int {
+    let id = ProjectNames(project).container(for: service.id)
+    let json = try await command.run(["stats", "--no-stream", "--format", "json", id])
+    return try decode([ContainerStats].self, from: json).first?.megabytes ?? 0
+  }
+
+  public func lastLines(of service: Service, in project: Project) async throws -> [String] {
+    let id = ProjectNames(project).container(for: service.id)
+    return try await command.run(["logs", "-n", "20", id]).split(separator: "\n").map(String.init)
   }
 
   public func logs(of service: Service, in project: Project) -> AsyncStream<String> {
@@ -105,14 +136,26 @@ public struct ContainerEngine: Engine {
     try await command.run([resource, "list", "--quiet"]).split(separator: "\n").map(String.init)
   }
 
-  private func megabytes(of service: Service, id: String) async throws -> Int {
-    let json = try await command.run(["stats", "--no-stream", "--format", "json", id])
-    guard let megabytes = try decode([ContainerStats].self, from: json).first?.megabytes else {
-      let log = try await command.run(["logs", "-n", "20", id])
-      throw EngineError.stoppedAtOnce(
-        service: service.name, lastLines: log.split(separator: "\n").map(String.init))
+  private func output(
+    of arguments: [String], in container: String, within timeout: Duration
+  ) async throws -> String? {
+    let result = try await withThrowingTaskGroup(of: String?.self) { group in
+      group.addTask {
+        do {
+          return try await command.run(["exec", container] + arguments)
+        } catch EngineError.commandFailed {
+          return nil
+        }
+      }
+      group.addTask {
+        try await Task.sleep(for: timeout)
+        return nil
+      }
+      defer { group.cancelAll() }
+      return try await group.next() ?? nil
     }
-    return megabytes
+    try Task.checkCancellation()
+    return result
   }
 
   private func decode<Value: Decodable>(_ type: Value.Type, from json: String) throws -> Value {

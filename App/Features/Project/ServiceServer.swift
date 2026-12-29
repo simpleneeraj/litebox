@@ -67,8 +67,10 @@ struct ServiceServer: View {
   }
 
   private var noteColor: Color {
-    if case .blocked = service.state { return Color(.attentionText) }
-    return Color(.textSecondary)
+    switch service.state {
+    case .blocked, .failed: Color(.attentionText)
+    default: Color(.textSecondary)
+    }
   }
 }
 
