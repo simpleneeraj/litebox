@@ -7,6 +7,15 @@ struct ProjectRunnerTests {
   private let engine = FakeEngine()
   private let log = StateLog()
 
+  private var pace: Pace {
+    var pace = Pace()
+    pace.readyCheck = .milliseconds(1)
+    pace.crashCheck = .milliseconds(5)
+    pace.settling = .milliseconds(5)
+    pace.longestPortWait = .milliseconds(40)
+    return pace
+  }
+
   private func service(
     _ name: String, needs: [String] = [], restart: RestartPolicy = .never
   ) -> Service {
@@ -19,11 +28,6 @@ struct ProjectRunnerTests {
   private func run(_ services: [Service], for duration: Duration = .milliseconds(150)) async {
     var project = Project(name: "shop", folder: "/shop", servicesInStartOrder: services)
     project.queueServices()
-    var pace = Pace()
-    pace.readyCheck = .milliseconds(1)
-    pace.crashCheck = .milliseconds(5)
-    pace.settling = .milliseconds(5)
-    pace.longestPortWait = .milliseconds(40)
     let runner = ProjectRunner(project: project, engine: engine, pace: pace) { await log.add($0, $1) }
     let running = Task { await runner.run() }
     try? await Task.sleep(for: duration)
@@ -95,6 +99,30 @@ struct ProjectRunnerTests {
     await run([service("web"), service("api")])
     #expect(await log.states(of: "web").last == .blocked(conflict))
     #expect(await log.states(of: "api").last?.failure?.title == "Apple’s container tool is missing")
+  }
+
+  @Test func restartsACrashedServiceBeforeStartingWhatNeedsIt() async {
+    var project = Project(
+      name: "shop", folder: "/shop",
+      servicesInStartOrder: [service("db", restart: .always), service("api", needs: ["db"])])
+    project.restore(["db": .running(megabytes: 10)])
+    project.queueServices()
+    await engine.setConditions([.stopped(exitCode: 1), .running], of: "db")
+    let runner = ProjectRunner(project: project, engine: engine, pace: pace) { await log.add($0, $1) }
+    let running = Task { await runner.run() }
+    try? await Task.sleep(for: .milliseconds(150))
+    running.cancel()
+    await running.value
+    #expect(await engine.starts == ["db", "api"])
+  }
+
+  @Test func doesNothingWhileAnotherWindowChangesTheProject() async {
+    let busy = FakeEngine(isBusy: true)
+    var project = Project(name: "shop", folder: "/shop", servicesInStartOrder: [service("api")])
+    project.queueServices()
+    await ProjectRunner(project: project, engine: busy, pace: pace) { await log.add($0, $1) }.run()
+    #expect(await busy.starts.isEmpty)
+    #expect(await log.states(of: "api").last?.failure?.title == "shop is already being changed")
   }
 
   @Test func oldCrashesAreForgotten() {

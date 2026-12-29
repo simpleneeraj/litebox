@@ -11,6 +11,13 @@ public enum ServiceState: Equatable, Sendable {
 
   public var isReady: Bool { isRunning || self == .finished }
 
+  public var mayHaveRunningContainer: Bool {
+    switch self {
+    case .off, .waiting, .finished, .blocked: false
+    case .starting, .running, .failed: true
+    }
+  }
+
   public var megabytes: Int? {
     guard case .running(let megabytes) = self else { return nil }
     return megabytes

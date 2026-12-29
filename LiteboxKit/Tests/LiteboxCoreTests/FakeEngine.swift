@@ -1,3 +1,5 @@
+import Foundation
+
 @testable import LiteboxCore
 
 actor FakeEngine: Engine {
@@ -5,6 +7,16 @@ actor FakeEngine: Engine {
   private var conditions: [String: [ServiceCondition]] = [:]
   private var readiness: [String: [Readiness]] = [:]
   private var errors: [String: any Error] = [:]
+  private let isBusy: Bool
+  private let support = URL.temporaryDirectory.appending(path: UUID().uuidString)
+
+  init(isBusy: Bool = false) {
+    self.isBusy = isBusy
+  }
+
+  deinit {
+    try? FileManager.default.removeItem(at: support)
+  }
 
   func setConditions(_ conditions: [ServiceCondition], of service: String) {
     self.conditions[service] = conditions
@@ -17,6 +29,13 @@ actor FakeEngine: Engine {
   func setError(_ error: any Error, of service: String) {
     errors[service] = error
   }
+
+  nonisolated func lock(_ project: Project) throws -> ProjectLock {
+    if isBusy { throw EngineError.projectBusy(project.name) }
+    return try ProjectLock(project: project, support: support)
+  }
+
+  func states(of project: Project) -> [Service.ID: ServiceState] { [:] }
 
   func start(_ service: Service, in project: Project) throws {
     starts.append(service.name)

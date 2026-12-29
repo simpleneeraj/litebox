@@ -31,6 +31,12 @@ struct RunArgumentsTests {
     #expect(names.network != ProjectNames(project(folder: "/other/shop")).network)
   }
 
+  @Test func theFillerNameFitsInSixtyThreeCharacters() {
+    let volume = NewVolume(
+      name: String(repeating: "long", count: 30), project: "p", path: "/data", image: "x")
+    #expect(volume.filler.count <= 63)
+  }
+
   @Test func builtImagesHaveLowercaseNames() {
     let web = Service(name: "Web", kind: .website, source: .build(BuildSettings(folder: ".")), port: 80)
     #expect(ProjectNames(project()).image(for: web).hasSuffix("-web"))
@@ -72,9 +78,10 @@ struct RunArgumentsTests {
     let shop = project()
     let hosts = HostsFile(project: shop, names: ProjectNames(shop), support: URL(filePath: "/support"))
     let running = ServiceContainer(
-      id: "a", service: "db", isRunning: true, address: "10.0.0.2", configHash: nil)
+      id: "a", service: "db", isRunning: true, address: "10.0.0.2", startDate: nil, folder: nil,
+      configHash: nil)
     let stopped = ServiceContainer(
-      id: "b", service: "web", isRunning: false, address: nil, configHash: nil)
+      id: "b", service: "web", isRunning: false, address: nil, startDate: nil, folder: nil, configHash: nil)
     let lines = hosts.text(for: [running, stopped]).split(separator: "\n")
     #expect(lines.contains("10.0.0.2 db"))
     #expect(lines.contains("127.0.1.1 \(ProjectNames(shop).container(for: "db"))"))

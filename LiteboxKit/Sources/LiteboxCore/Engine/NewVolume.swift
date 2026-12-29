@@ -6,13 +6,16 @@ struct NewVolume {
 
   private static let mount = "/litebox-volume"
 
+  var filler: String { "litebox-filler-\(StableHash.text(of: name))" }
+
   var create: [String] {
     ["volume", "create", "--label", "\(ContainerLabel.project)=\(project)", name]
   }
 
   var fill: [String] {
     [
-      "run", "--rm", "--progress", "none", "--network", "none", "--user", "0", "--entrypoint", "/bin/sh",
+      "run", "--rm", "--name", filler, "--progress", "none", "--network", "none", "--user", "0",
+      "--entrypoint", "/bin/sh",
       "--volume", "\(name):\(Self.mount)", image,
       "-c", #"rm -rf "$1/lost+found"; if [ -d "$0" ]; then cp -a "$0/." "$1/"; fi"#, path, Self.mount,
     ]

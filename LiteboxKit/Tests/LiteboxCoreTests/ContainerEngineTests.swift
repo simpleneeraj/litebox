@@ -122,7 +122,8 @@ struct ContainerEngineTests {
     }
   }
 
-  @Test func cancellingAStartLeavesNoHalfFilledVolume() async throws {
+  @Test(arguments: [0, 50, 150, 300, 500])
+  func aStartAfterACancelledOneHasAFullVolume(delay: Int) async throws {
     var settings = ServiceSettings()
     settings.volumes = [VolumeMount(source: .volume("data"), path: "/usr/share/nginx/html")]
     let web = Service(
@@ -131,9 +132,15 @@ struct ContainerEngineTests {
       let volume = ProjectNames(project).volume("data")
       let starting = Task { try await engine.start(web, in: project) }
       while try await !volumes().contains(volume) {}
+      try await Task.sleep(for: .milliseconds(delay))
       starting.cancel()
       _ = await starting.result
-      #expect(try await !volumes().contains(volume))
+      try await engine.start(web, in: project)
+      let files = try await ContainerCommand().run(
+        ["exec", ProjectNames(project).container(for: web.id), "ls", "/usr/share/nginx/html"])
+      #expect(files.contains("index.html"))
+      #expect(!files.contains("lost+found"))
+      try await engine.delete(project)
       try await deleteVolumes(of: project)
     }
   }
@@ -147,6 +154,42 @@ struct ContainerEngineTests {
       stopping.cancel()
       _ = await stopping.result
       #expect(try await engine.condition(of: api, in: project) != .running)
+    }
+  }
+
+  @Test func rebuildsTheStateFromLabels() async throws {
+    var slow = Service(name: "slow", kind: .api, source: .image("nginx:alpine"), port: 81)
+    slow.macPort = nil
+    var job = ServiceSettings()
+    job.command = ["true"]
+    let services = [
+      service("db"),
+      Service(name: "job", kind: .api, source: .image("nginx:alpine"), port: nil, settings: job),
+      service("web"),
+      slow,
+    ]
+    try await withProject(project("saved", services: services)) { project in
+      #expect(try await engine.states(of: project).isEmpty)
+      try await engine.start(services[0], in: project)
+      try await expectReady(services[0], in: project)
+      try await engine.start(services[1], in: project)
+      while try await engine.condition(of: services[1], in: project) == .running {}
+      try await engine.start(services[3], in: project)
+      let states = try await engine.states(of: project)
+      #expect(states["db"]?.isRunning == true)
+      #expect(states["job"] == .finished)
+      #expect(states["web"] == nil)
+      #expect(states["slow"] == .waiting)
+      let edited = Project(
+        name: project.name, folder: project.folder, servicesInStartOrder: [service("db", macPort: 39_207)])
+      let failure = try await engine.states(of: edited)["db"]?.failure
+      #expect(failure?.title == "db runs with older settings")
+      #expect(try await engine.folders().contains(project.folder))
+      let lock = try engine.lock(project)
+      await #expect(throws: EngineError.projectBusy(project.name)) {
+        try await engine.stop(services, in: project)
+      }
+      lock.release()
     }
   }
 

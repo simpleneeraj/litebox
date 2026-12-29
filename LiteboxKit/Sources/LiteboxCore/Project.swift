@@ -15,7 +15,9 @@ public struct Project: Identifiable, Equatable, Sendable {
     if blockedService != nil || services.contains(where: { $0.state.failure != nil }) { return .blocked }
     if services.allSatisfy({ $0.state == .off }) { return .off }
     let ready = services.count { $0.state.isReady }
-    return ready == services.count ? .running : .starting(ready: ready)
+    if ready == services.count { return .running }
+    let isStarting = services.contains { [.waiting, .starting].contains($0.state) }
+    return isStarting ? .starting(ready: ready) : .partlyRunning(ready: ready)
   }
 
   public var blockedService: Service? {
@@ -46,6 +48,12 @@ public struct Project: Identifiable, Equatable, Sendable {
   public mutating func queueServices() {
     for index in services.indices where !services[index].state.isReady {
       services[index].state = .waiting
+    }
+  }
+
+  public mutating func restore(_ states: [Service.ID: ServiceState]) {
+    for index in services.indices {
+      services[index].state = states[services[index].id] ?? .off
     }
   }
 

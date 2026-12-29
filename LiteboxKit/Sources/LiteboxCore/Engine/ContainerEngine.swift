@@ -2,7 +2,7 @@ import Foundation
 
 public struct ContainerEngine: Engine {
   let command: ContainerCommand
-  private let support: URL
+  let support: URL
 
   public init(
     command: ContainerCommand = ContainerCommand(),
@@ -10,6 +10,10 @@ public struct ContainerEngine: Engine {
   ) {
     self.command = command
     self.support = support
+  }
+
+  public func lock(_ project: Project) throws -> ProjectLock {
+    try ProjectLock(project: project, support: support)
   }
 
   public func start(_ service: Service, in project: Project) async throws {
@@ -24,6 +28,8 @@ public struct ContainerEngine: Engine {
   }
 
   public func stop(_ services: [Service], in project: Project) async throws {
+    let lock = try lock(project)
+    defer { lock.release() }
     let names = Set(services.map(\.name))
     let running = try await containers(of: project).filter { $0.isRunning && names.contains($0.service) }
     guard !running.isEmpty else { return }
@@ -31,6 +37,8 @@ public struct ContainerEngine: Engine {
   }
 
   public func delete(_ project: Project) async throws {
+    let lock = try lock(project)
+    defer { lock.release() }
     let names = ProjectNames(project)
     let ids = try await containers(of: project).map(\.id)
     if !ids.isEmpty {
@@ -40,6 +48,11 @@ public struct ContainerEngine: Engine {
       _ = try await command.run(["network", "delete", names.network])
     }
     try HostsFile(project: project, names: names, support: support).remove()
+  }
+
+  public func folders() async throws -> [String] {
+    let json = try await command.run(["list", "--label", ContainerLabel.folder, "--format", "json"])
+    return Set(try decode([ServiceContainer].self, from: json).compactMap(\.folder)).sorted()
   }
 
   public func containers(of project: Project) async throws -> [ServiceContainer] {

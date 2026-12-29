@@ -9,7 +9,7 @@ struct ProjectCommands: Commands {
     CommandMenu("Project") {
       Button("Start", systemImage: "play") { project.map { store.start($0.id) } }
         .keyboardShortcut("r")
-        .disabled(project?.phase != .off)
+        .disabled(!canStart)
       Button("Stop", systemImage: "stop") { project.map { store.stop($0.id) } }
         .keyboardShortcut(".")
         .disabled(project == nil || project?.phase == .off)
@@ -19,6 +19,13 @@ struct ProjectCommands: Commands {
           Text(verbatim: project.name).tag(Optional(project.id))
         }
       }
+    }
+  }
+
+  private var canStart: Bool {
+    switch project?.phase {
+    case .off, .partlyRunning: true
+    default: false
     }
   }
 

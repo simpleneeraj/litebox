@@ -35,7 +35,13 @@ public struct ServiceFailure: Error, Equatable, Sendable {
       nextStep: "Make sure it listens on 0.0.0.0 and port \(port), then restart it.", lastLines: lastLines)
   }
 
-  static func engine(_ error: any Error) -> ServiceFailure {
+  static func outdated(_ service: Service) -> ServiceFailure {
+    ServiceFailure(
+      title: "\(service.name) runs with older settings", nextStep: "Restart it to use the current ones.",
+      lastLines: [])
+  }
+
+  public static func engine(_ error: any Error) -> ServiceFailure {
     let error = error as? EngineError
     let title = error?.errorDescription ?? "The container engine didn’t respond"
     return ServiceFailure(

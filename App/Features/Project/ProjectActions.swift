@@ -14,6 +14,9 @@ struct ProjectActions: View {
         MainButton(title: "Start", systemImage: "play.fill") { store.start(project.id) }
       case .starting, .blocked:
         secondaryButton("Cancel", systemImage: "xmark")
+      case .partlyRunning:
+        MainButton(title: "Start the Rest", systemImage: "play.fill") { store.start(project.id) }
+        secondaryButton("Stop", systemImage: "stop.fill")
       case .running:
         openButton
         secondaryButton("Stop", systemImage: "stop.fill")

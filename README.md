@@ -49,6 +49,7 @@ In the core, covered by tests with real containers:
 - Start services in order and wait until each one is ready
 - Reach other services by name, without an administrator password
 - Restart a service that crashes, and stop trying after five times in a minute
+- Find running projects again after a crash or a restart, without a database
 
 Restarts work only while Litebox is open. Litebox has no background service, so nothing restarts a service after you quit.
 

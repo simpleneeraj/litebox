@@ -43,6 +43,18 @@ Apple's image builder can trigger it too, because it uses its own network. Liteb
 - `restart` works only while Litebox is open. With `restart: always`, a container stopped from outside Litebox is started again.
 - A job that exits with code 0 counts as finished, and services that need it can start. The `service_completed_successfully` condition is not supported yet.
 
+## Rebuilding the state
+
+Labels on the containers are the only record: project, folder, service and a hash of the settings.
+
+- When Litebox opens, a service counts as running if its container runs and is ready. One that is not ready yet is waited for, as in a normal start.
+- A container made with other settings than the Compose file has now asks for a restart.
+- A stopped container counts as finished only if it exited with code 0 and belongs to this start. A running service needs it, or it started after the first running one. If every running service was restarted since, the job counts as off and *Start the Rest* runs it again, as each normal start does.
+- Everything else counts as off. A project with some services running offers to start the rest or stop.
+- A volume being filled is removed if the start is cancelled. If Litebox itself is killed in that moment, the volume can stay half filled.
+
+Each project has a lock file, held while it is started, restarted, stopped or deleted. A second window or command gets a clear error. macOS frees the lock if Litebox crashes.
+
 ## Compose files
 
 Litebox reads `image`, `build`, `command`, `ports`, `environment`, `env_file`, `volumes`, `depends_on`, `healthcheck` and `restart`, and fills in variables from `.env`. Every other key is listed with its line. Ports open only on this Mac, never to the network.

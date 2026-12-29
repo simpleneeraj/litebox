@@ -41,6 +41,14 @@ struct ProjectTests {
     #expect(project.megabytes == 308)
   }
 
+  @Test func aStartThatWasCutShortIsPartlyRunning() {
+    var project = makeProject()
+    project.restore(["db": .running(megabytes: 96)])
+    #expect(project.phase == .partlyRunning(ready: 1))
+    project.queueServices()
+    #expect(project.phase == .starting(ready: 1))
+  }
+
   @Test func queueingKeepsRunningServices() {
     var project = makeProject()
     project.setState(.running(megabytes: 96), of: "db")

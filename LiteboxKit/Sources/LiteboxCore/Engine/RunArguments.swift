@@ -47,6 +47,7 @@ struct RunArguments {
   private var labels: [String] {
     [
       (ContainerLabel.project, names.network),
+      (ContainerLabel.folder, folder.path),
       (ContainerLabel.service, service.name),
       (ContainerLabel.configHash, configHash),
     ].flatMap { ["--label", "\($0)=\($1)"] }
