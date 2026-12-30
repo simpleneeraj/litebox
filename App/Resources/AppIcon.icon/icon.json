@@ -84,6 +84,19 @@
               "value": "bay-tinted.svg"
             }
           ]
+        },
+        {
+          "glass": true,
+          "name": "case",
+          "image-name-specializations": [
+            {
+              "value": "case.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "case-tinted.svg"
+            }
+          ]
         }
       ],
       "shadow": {

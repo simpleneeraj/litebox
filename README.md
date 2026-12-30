@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/icon.png" alt="Litebox icon: a lit bay above two glass servers, one of them running" width="128">
+<img src="docs/images/icon.png" alt="Litebox icon: a glass case holding a lit bay above two servers, one of them running" width="128">
 
 # Litebox
 
