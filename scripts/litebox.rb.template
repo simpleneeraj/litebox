@@ -1,0 +1,27 @@
+cask "litebox" do
+  version "__VERSION__"
+  sha256 "__SHA256__"
+
+  url "https://github.com/simpleneeraj/litebox/releases/download/v#{version}/Litebox-#{version}.zip"
+  name "Litebox"
+  desc "Run a project's containers with Apple's container tool"
+  homepage "https://github.com/simpleneeraj/litebox"
+
+  depends_on arch: :arm64
+  depends_on macos: :tahoe
+
+  app "Litebox.app"
+  binary "#{appdir}/Litebox.app/Contents/Helpers/litebox"
+
+  uninstall quit: "app.litebox.Litebox"
+
+  zap trash: [
+    "~/Library/Application Support/Litebox",
+    "~/Library/Preferences/app.litebox.Litebox.plist",
+  ]
+
+  caveats <<~TEXT
+    Litebox needs Apple's container tool 1.x:
+      https://github.com/apple/container/releases
+  TEXT
+end

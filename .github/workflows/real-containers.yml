@@ -1,0 +1,31 @@
+name: Real containers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-containers
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test with real containers
+    runs-on: [self-hosted, macOS, ARM64, litebox-containers]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check that the container service runs
+        run: |
+          container system status || {
+            echo "::error::The container service is not running, so no real test can start. Run 'container system start' on the runner, then run this workflow again."
+            exit 1
+          }
+      - name: Stop the image builder
+        run: container builder stop
+      - name: Run all tests
+        run: LITEBOX_REAL_ENGINE=1 swift test --package-path LiteboxKit

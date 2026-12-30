@@ -1,0 +1,31 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: Include the full error message.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to see it
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Compose file
+      description: Remove passwords, tokens and private paths first.
+      render: yaml
+  - type: input
+    attributes:
+      label: Versions
+      placeholder: Litebox, macOS and `container --version`
+    validations:
+      required: true
