@@ -16,6 +16,16 @@ struct ComposeProjectTests {
     return try ComposeProject(folder: folder, environment: environment)
   }
 
+  @Test func readingAFolderExplainsWhatIsWrong() throws {
+    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    #expect(throws: ComposeError.noFile(folder: folder.path)) { try ComposeProject.read(folder.path) }
+    try Data([0xFF, 0xFE, 0xFD]).write(to: folder.appending(path: "compose.yaml"))
+    let error = #expect(throws: ComposeError.self) { try ComposeProject.read(folder.path) }
+    #expect(error?.errorDescription == "The Compose file can’t be read")
+  }
+
   @Test func readsATypicalProjectInStartOrder() throws {
     let found = try read(
       """

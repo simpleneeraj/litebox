@@ -49,6 +49,8 @@ actor FakeEngine: Engine {
     return try ProjectLock(project: project, support: support)
   }
 
+  func folders() -> [String] { [] }
+
   func restored(_ project: Project) -> Project { project }
 
   func withSavedPorts(_ project: Project) throws -> Project {

@@ -22,6 +22,11 @@ struct ProjectMenu: View {
       }
       .pickerStyle(.inline)
       .labelsHidden()
+      ForEach(store.unreadableFolders, id: \.self) { folder in
+        Button("\(URL(filePath: folder).lastPathComponent) can’t be read") {
+          store.open(folder).map { selectedProject = $0 }
+        }
+      }
       Divider()
       Button("Open a Folder…", systemImage: "folder", action: onOpenFolder)
         .keyboardShortcut("o")

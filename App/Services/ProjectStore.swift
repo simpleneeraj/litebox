@@ -3,14 +3,20 @@ import Observation
 
 @Observable
 final class ProjectStore {
-  private(set) var projects: [Project]
+  var projects: [Project]
+  var unreadableFolders: [String] = []
+  var unsupportedProject: ComposeProject?
+  var openFailure: OpenFailure?
 
-  @ObservationIgnored private let engine: any Engine
+  @ObservationIgnored let engine: any Engine
+  @ObservationIgnored let recents: RecentFolders
+  @ObservationIgnored var acceptedKeys: [Project.ID: Set<String>] = [:]
   @ObservationIgnored private var tasks: [Project.ID: Task<Void, Never>] = [:]
 
-  init(projects: [Project], engine: any Engine) {
+  init(projects: [Project] = [], engine: any Engine, recents: RecentFolders = RecentFolders()) {
     self.projects = projects
     self.engine = engine
+    self.recents = recents
   }
 
   var hasRunningProject: Bool {
@@ -28,6 +34,11 @@ final class ProjectStore {
   }
 
   func start(_ id: Project.ID) {
+    guard project(id)?.phase != .off || rereadFile(of: id) else { return }
+    startServices(of: id)
+  }
+
+  private func startServices(of id: Project.ID) {
     update(id) { $0.queueServices() }
     replaceTask(of: id) { await $0.run(id) }
   }
@@ -49,14 +60,14 @@ final class ProjectStore {
 
   func apply(_ fix: PortFix, in id: Project.ID) {
     update(id) { $0.apply(fix) }
-    start(id)
+    startServices(of: id)
   }
 
   func logs(of service: Service, in project: Project) -> AsyncStream<String> {
     engine.logs(of: service, in: project)
   }
 
-  private func replaceTask(of id: Project.ID, with work: @escaping (ProjectStore) async -> Void) {
+  func replaceTask(of id: Project.ID, with work: @escaping (ProjectStore) async -> Void) {
     let previous = tasks[id]
     previous?.cancel()
     tasks[id] = Task {
@@ -65,7 +76,7 @@ final class ProjectStore {
     }
   }
 
-  private func restore(_ project: Project) async {
+  func restore(_ project: Project) async {
     guard let saved = await saved(project), !Task.isCancelled else { return }
     update(project.id) { $0 = saved }
     guard saved.phase != .off else { return }
@@ -101,7 +112,7 @@ final class ProjectStore {
     await runner.run()
   }
 
-  private func update(_ id: Project.ID, _ change: (inout Project) -> Void) {
+  func update(_ id: Project.ID, _ change: (inout Project) -> Void) {
     guard let index = projects.firstIndex(where: { $0.id == id }) else { return }
     change(&projects[index])
   }

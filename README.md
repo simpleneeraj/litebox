@@ -21,7 +21,7 @@ A native Mac app for starting a project's containers together, built for Apple's
 </div>
 
 > [!IMPORTANT]
-> **Litebox is in development.** The app runs on sample projects so you can try the design. The core can already run a `compose.yaml` project on Apple's `container` tool, but the app does not open your own folders yet, and there is no command line tool or download. Follow the [milestones](https://github.com/simpleneeraj/litebox/milestones) to see what is next.
+> **Litebox is in development.** The app can open a folder with a `compose.yaml` and run it on Apple's `container` tool, if you build it yourself. There is no command line tool or download yet. Follow the [milestones](https://github.com/simpleneeraj/litebox/milestones) to see what is next.
 
 ## The idea
 

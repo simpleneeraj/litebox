@@ -1,5 +1,6 @@
 public protocol Engine: Sendable {
   func lock(_ project: Project) throws -> ProjectLock
+  func folders() async throws -> [String]
   func restored(_ project: Project) async throws -> Project
   func withSavedPorts(_ project: Project) async throws -> Project
   func start(_ service: Service, in project: Project) async throws

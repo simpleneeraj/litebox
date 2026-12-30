@@ -21,6 +21,9 @@ struct MenuBarView: View {
     }
     .padding(Spacing.small)
     .frame(width: Measure.menuBarPanel)
+    .onChange(of: store.needsAnswer) { _, needsAnswer in
+      if needsAnswer { showWindow() }
+    }
   }
 
   private func showWindow() {

@@ -31,6 +31,20 @@ public struct ComposeProject: Equatable, Sendable {
     emptyVariables = variables.empty
   }
 
+  public var unsupportedNames: Set<String> {
+    Set(unsupportedKeys.map(\.name))
+  }
+
+  public static func read(_ folder: String) throws(ComposeError) -> ComposeProject {
+    do {
+      return try ComposeProject(folder: URL(filePath: folder, directoryHint: .isDirectory))
+    } catch let error as ComposeError {
+      throw error
+    } catch {
+      throw .unreadable(reason: error.localizedDescription)
+    }
+  }
+
   private static func parse(_ yaml: String) throws -> Node {
     do {
       guard let root = try Yams.compose(yaml: yaml) else {

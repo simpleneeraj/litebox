@@ -3,16 +3,13 @@ import LiteboxCore
 nonisolated struct SampleEngine: Engine {
   func lock(_ project: Project) throws -> ProjectLock { .none }
 
+  func folders() async throws -> [String] { [] }
+
   func restored(_ project: Project) async throws -> Project { project }
 
   func withSavedPorts(_ project: Project) async throws -> Project { project }
 
-  func start(_ service: Service, in project: Project) async throws {
-    try await Task.sleep(for: .milliseconds(700))
-    if project.name == "notes-ai", service.macPort == PortConflict.sample.port {
-      throw PortConflict.sample
-    }
-  }
+  func start(_ service: Service, in project: Project) async throws {}
 
   func stop(_ services: [Service], in project: Project) async throws {}
 

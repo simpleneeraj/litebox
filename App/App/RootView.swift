@@ -6,7 +6,7 @@ struct RootView: View {
 
   @Environment(ProjectStore.self) private var store
   @State private var selectedService: Service.ID?
-  @State private var isOpeningFolder = false
+  @State private var isChoosingFolder = false
 
   var body: some View {
     content
@@ -15,10 +15,7 @@ struct RootView: View {
       .toolbar(removing: .title)
       .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
       .onChange(of: selectedProject) { selectedService = nil }
-      .alert("This early build shows sample projects", isPresented: $isOpeningFolder) {
-      } message: {
-        Text("Opening your own folder comes with the container engine.")
-      }
+      .modifier(FolderPrompts(isChoosingFolder: $isChoosingFolder, selectedProject: $selectedProject))
   }
 
   @ViewBuilder
@@ -72,7 +69,7 @@ struct RootView: View {
   }
 
   private func openFolder() {
-    isOpeningFolder = true
+    isChoosingFolder = true
   }
 }
 
