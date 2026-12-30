@@ -15,9 +15,9 @@ struct PortConflictView: View {
           .font(.title)
           .foregroundStyle(Color(.attentionText))
           .accessibilityHidden(true)
-        Text("Port \(plain(conflict.port)) is taken")
+        Text(verbatim: conflict.title)
           .font(.title2.weight(.semibold))
-        Text(reason)
+        Text(verbatim: conflict.reason(for: serviceName))
           .foregroundStyle(Color(.textSecondary))
       }
       Picker("How to fix it", selection: $chosenFix) {
@@ -32,14 +32,6 @@ struct PortConflictView: View {
     }
     .padding(Spacing.large)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-  }
-
-  private var reason: LocalizedStringResource {
-    guard let owner = conflict.owner else {
-      return "Another program is using it, so \(serviceName) can’t start."
-    }
-    return
-      "\(owner.program) (process \(plain(owner.processID))) is using it, so \(serviceName) can’t start."
   }
 
   private func option(_ fix: PortFix) -> some View {

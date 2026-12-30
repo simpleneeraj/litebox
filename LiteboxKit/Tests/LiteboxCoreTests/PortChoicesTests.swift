@@ -55,6 +55,14 @@ struct PortChoicesTests {
     #expect(project.services[0].portChoices.label == "5432:5434")
   }
 
+  @Test func saysWhoHoldsThePort() {
+    let conflict = conflict(on: 5432, freePort: 5433)
+    #expect(conflict.title == "Port 5432 is taken")
+    #expect(conflict.reason(for: "db") == "postgres (process 1) is using it, so db can’t start.")
+    let unnamed = PortConflict(port: 5432, owner: nil, freePort: 5433)
+    #expect(unnamed.reason(for: "db") == "Another program is using it, so db can’t start.")
+  }
+
   @Test func aChoiceForAnOldComposePortIsIgnored() {
     var project = blockedProject(on: 5432, freePort: 5433)
     project.apply(.tryAgain)

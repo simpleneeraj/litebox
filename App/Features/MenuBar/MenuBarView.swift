@@ -17,6 +17,7 @@ struct MenuBarView: View {
         Button("Quit", systemImage: "power") { NSApplication.shared.terminate(nil) }
       }
       .buttonStyle(.borderless)
+      .foregroundStyle(.primary)
       .padding(Spacing.small)
     }
     .padding(Spacing.small)

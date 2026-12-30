@@ -12,6 +12,7 @@ struct CopyButton: View {
       .buttonStyle(.borderless)
       .contentTransition(.symbolEffect(.replace))
       .help("Copy")
+      .accessibilityLabel(wasCopied ? "Copied" : "Copy \(text)")
       .task(id: copyCount) {
         guard copyCount > 0 else { return }
         try? await Task.sleep(for: .seconds(1.5))

@@ -2,7 +2,7 @@ import LiteboxCore
 import SwiftUI
 
 struct ServerArt: View {
-  let kind: ServiceKind
+  let kind: ServiceKind?
   let light: ServerLight
   let isHighlighted: Bool
 

@@ -7,8 +7,13 @@ extension Project {
     case .off: "Off"
     case .starting(let ready): "\(ready) of \(services.count) ready"
     case .partlyRunning(let ready): "\(ready) of \(services.count) running"
-    case .running: "\(services.count) running, \(megabytes.memoryText)"
+    case .running: runningSummary
     case .blocked: "Needs attention"
     }
+  }
+
+  private var runningSummary: LocalizedStringResource {
+    guard let megabytes else { return "\(services.count) running" }
+    return "\(services.count) running, \(megabytes.memoryText)"
   }
 }

@@ -1,15 +1,35 @@
 import LiteboxCore
 
 nonisolated struct SampleEngine: Engine {
+  func status() async -> EngineStatus { .running }
+
+  func startService(isFirstStart: Bool) async throws {}
+
   func lock(_ project: Project) throws -> ProjectLock { .none }
+
+  func keepRunning(_ project: Project) throws -> ProjectLock { .none }
+
+  func isKeptRunning(_ project: Project) -> Bool { false }
+
+  func changes() -> AsyncStream<ProjectChanges> { AsyncStream { $0.finish() } }
 
   func folders() async throws -> [String] { [] }
 
+  func containers(of project: Project) async throws -> [ServiceContainer] { [] }
+
   func restored(_ project: Project) async throws -> Project { project }
+
+  func measured(_ project: Project) async throws -> Project { project }
 
   func withSavedPorts(_ project: Project) async throws -> Project { project }
 
-  func start(_ service: Service, in project: Project) async throws {}
+  func forgetStop(of services: [Service], in project: Project) async throws {}
+
+  func start(_ service: Service, in project: Project) async throws -> Platform { .appleSilicon }
+
+  func restart(_ service: Service, in project: Project) async throws -> Platform { .appleSilicon }
+
+  func stop(_ project: Project) async throws {}
 
   func stop(_ services: [Service], in project: Project) async throws {}
 
@@ -17,7 +37,7 @@ nonisolated struct SampleEngine: Engine {
 
   func readiness(of service: Service, in project: Project) async throws -> Readiness { .ready }
 
-  func megabytes(of service: Service, in project: Project) async throws -> Int {
+  func megabytes(of service: Service, in project: Project) async throws -> Int? {
     switch service.kind {
     case .website: 212
     case .api: 148
@@ -26,9 +46,23 @@ nonisolated struct SampleEngine: Engine {
     }
   }
 
-  func lastLines(of service: Service, in project: Project) async throws -> [String] {
+  func lastLines(
+    _ count: Int, of service: Service, in project: Project
+  ) async throws -> [String] {
     sampleLogs(for: service.kind)
   }
+
+  func shell(in service: Service, of project: Project, hasTerminal: Bool) async throws -> ShellCommand {
+    throw EngineError.notRunning(service: service.name)
+  }
+
+  func volumes(of project: Project) async throws -> [ProjectVolume] { [] }
+
+  func remove(_ volumes: [ProjectVolume], of project: Project) async throws {}
+
+  func hasRunningContainers() async throws -> Bool { false }
+
+  func checkServiceNames() async throws {}
 
   func logs(of service: Service, in project: Project) -> AsyncStream<String> {
     let lines = sampleLogs(for: service.kind)

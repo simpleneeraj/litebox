@@ -1,10 +1,12 @@
 struct ProjectNames {
+  static let prefix = "litebox-"
+
   let network: String
 
   init(_ project: Project) {
     let words = project.name.lowercased().prefix(20)
       .split(omittingEmptySubsequences: false) { !Self.isAllowed($0) }
-    network = "litebox-\(words.joined(separator: "-"))-\(StableHash.text(of: project.folder))"
+    network = "\(Self.prefix)\(words.joined(separator: "-"))-\(StableHash.text(of: project.folder))"
   }
 
   func container(for service: Service.ID) -> String {

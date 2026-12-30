@@ -18,6 +18,7 @@ struct MemoryMeter: View {
           .foregroundStyle(Color(.textSecondary))
       } currentValueLabel: {
         Text("\(megabytes.memoryText) of \(limit.memoryText)")
+          .foregroundStyle(Color(.textSecondary))
       }
       .gaugeStyle(.accessoryLinearCapacity)
       .tint(Color(.selection))

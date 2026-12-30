@@ -1,0 +1,49 @@
+[
+  {
+    "configuration": {
+      "creationDate": "2026-05-13T02:21:49Z",
+      "descriptor": {
+        "digest": "sha256:6b696187ef5fcc74cbf208c43ee10c943a988080345f830a3fba53e65a0de0d3",
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "size": 1341
+      },
+      "name": "docker.io/amd64/busybox:latest"
+    },
+    "id": "6b696187ef5fcc74cbf208c43ee10c943a988080345f830a3fba53e65a0de0d3",
+    "variants": [
+      {
+        "config": {
+          "architecture": "amd64",
+          "config": {
+            "Cmd": [
+              "sh"
+            ],
+            "Env": [
+              "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ]
+          },
+          "created": "2026-05-13T02:21:49Z",
+          "history": [
+            {
+              "created": "2026-05-13T02:21:49Z",
+              "created_by": "BusyBox 1.38.0 (glibc), Debian 13"
+            }
+          ],
+          "os": "linux",
+          "rootfs": {
+            "diff_ids": [
+              "sha256:4dd7911f7abf83cb83ef7d469bbd84ef71234e070bd8c93421282c3f82c098c2"
+            ],
+            "type": "layers"
+          }
+        },
+        "digest": "sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339",
+        "platform": {
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        "size": 2226711
+      }
+    ]
+  }
+]

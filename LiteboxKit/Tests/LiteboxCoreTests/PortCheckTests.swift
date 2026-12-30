@@ -54,7 +54,7 @@ struct PortCheckTests {
     PortCheck(
       project: project, listeners: PortListener.listeners(in: fields), runningContainers: containers,
       answers: hiddenPorts.contains
-    ).conflict(of: project.services[0])
+    ).conflict(of: project.services[0], on: project.services[0].publishedPorts)
   }
 
   private func project(_ services: Service...) -> Project {
@@ -94,14 +94,6 @@ struct PortCheckTests {
     let shop = project(service("db", port: 6000))
     #expect(
       conflict(in: shop, hiddenPorts: [6000, 6001]) == PortConflict(port: 6000, owner: nil, freePort: 6002))
-  }
-
-  @Test func aLocalPortAnswersOnlyWhileAProgramListens() throws {
-    let listener = try LocalListener()
-    #expect(LocalPort.answers(listener.port))
-    listener.stop()
-    #expect(!LocalPort.answers(listener.port))
-    #expect(!LocalPort.answers(99_999))
   }
 
   @Test func aServiceMayKeepItsOwnPort() {

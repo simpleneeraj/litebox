@@ -12,9 +12,9 @@ struct ContainerEngineTests {
 
   private let hostsFileDelay = Duration.seconds(1.5)
 
-  private var engine: ContainerEngine { ContainerEngine(support: support) }
+  var engine: ContainerEngine { ContainerEngine(support: support) }
 
-  private func project(_ name: String, services: [Service]) -> Project {
+  func project(_ name: String, services: [Service]) -> Project {
     Project(name: "spike-\(name)", folder: support.path, servicesInStartOrder: services)
   }
 
@@ -24,7 +24,7 @@ struct ContainerEngineTests {
     return service
   }
 
-  private func withProject(
+  func withProject(
     _ project: Project, _ body: (Project) async throws -> Void
   ) async throws {
     do {
@@ -79,7 +79,7 @@ struct ContainerEngineTests {
     try await withProject(project("names", services: [api, web])) { project in
       try await engine.start(api, in: project)
       try await expectReady(api, in: project)
-      #expect(try await engine.megabytes(of: api, in: project) > 0)
+      #expect(try #require(await engine.megabytes(of: api, in: project)) > 0)
       try await engine.start(web, in: project)
       try await expectReady(web, in: project)
       #expect(try await fetch("api", from: web, in: project).contains("nginx"))
@@ -235,7 +235,7 @@ struct ContainerEngineTests {
         condition = try await engine.condition(of: db, in: project)
       }
       #expect(condition == .stopped(exitCode: 1))
-      #expect(try await engine.lastLines(of: db, in: project).joined().contains("POSTGRES_PASSWORD"))
+      #expect(try await engine.lastLines(20, of: db, in: project).joined().contains("POSTGRES_PASSWORD"))
     }
   }
 
@@ -287,7 +287,10 @@ struct ContainerEngineTests {
     try await withProject(project) { project in
       let states = StateLog()
       let runner = ProjectRunner(project: queued(project), engine: engine) { await states.add($0) }
-      let running = Task { await runner.run() }
+      let running = Task {
+        await runner.start()
+        await runner.watch()
+      }
       #expect(await states.waits(for: project.services.count))
       #expect(await states.readyOrder == ["db", "web"])
       running.cancel()

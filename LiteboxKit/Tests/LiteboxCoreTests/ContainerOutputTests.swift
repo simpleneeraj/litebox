@@ -4,14 +4,8 @@ import Testing
 @testable import LiteboxCore
 
 struct ContainerOutputTests {
-  private func fixture(_ name: String) throws -> Data {
-    let url = try #require(
-      Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
-    return try Data(contentsOf: url)
-  }
-
   @Test func readsRunningAndStoppedContainers() throws {
-    let containers = try JSONDecoder().decode([ServiceContainer].self, from: fixture("list"))
+    let containers = try JSONDecoder().decode([ServiceContainer].self, from: Fixture.data("list"))
     let db = try #require(containers.first { $0.service == "db" })
     let web = try #require(containers.first { $0.service == "web" })
     #expect(db.isRunning)
@@ -23,8 +17,16 @@ struct ContainerOutputTests {
     #expect(web.address == nil)
   }
 
+  @Test func readsThePlatformAndVolumesOfAContainer() throws {
+    let intel = try JSONDecoder().decode([ServiceContainer].self, from: Fixture.data("list-intel"))
+    #expect(intel.first?.platform == .intel)
+    #expect(intel.first?.volumes == ["zz-core-vol"])
+    let usual = try JSONDecoder().decode([ServiceContainer].self, from: Fixture.data("list"))
+    #expect(usual.first?.platform == .appleSilicon)
+  }
+
   @Test func readsMemoryInMegabytes() throws {
-    let stats = try JSONDecoder().decode([ContainerStats].self, from: fixture("stats"))
+    let stats = try JSONDecoder().decode([ContainerStats].self, from: Fixture.data("stats"))
     #expect(stats.first?.megabytes == 120)
   }
 

@@ -45,6 +45,8 @@ extension ServiceFailure {
   nonisolated static let sample = ServiceFailure(
     title: "api stopped with exit code 1", nextStep: "Read its last log lines, then restart it.",
     lastLines: ["connecting to postgres at db:5432", "password authentication failed for user postgres"])
+
+  nonisolated static let fullDiskSample = ServiceFailure.engine(LowDiskSpace(freeBytes: 2_100_000_000))
 }
 
 extension PortConflict {

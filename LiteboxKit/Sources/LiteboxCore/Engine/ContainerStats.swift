@@ -1,4 +1,5 @@
 struct ContainerStats: Decodable {
+  let id: String?
   let memoryUsageBytes: Int?
 
   var megabytes: Int? {

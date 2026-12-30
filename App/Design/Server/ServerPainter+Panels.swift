@@ -8,7 +8,7 @@ extension ServerPainter {
     }
     fill(Isometric.front(-78...(-52), below: 23...28), .partSide, line: .serverEdge)
     switch kind {
-    case .website: paintVents()
+    case .website, nil: paintVents()
     case .api: paintNetworkPorts()
     case .cache: paintSlimDrives()
     case .database: paintDriveBays()

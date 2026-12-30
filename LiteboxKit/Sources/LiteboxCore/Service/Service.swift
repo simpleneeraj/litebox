@@ -5,6 +5,7 @@ public struct Service: Identifiable, Equatable, Sendable {
   public let containerPort: Int?
   public let settings: ServiceSettings
   public internal(set) var state = ServiceState.off
+  var platform: Platform?
   var composePort: Int?
   var portChoices = PortChoices()
   var scheme: String
@@ -23,6 +24,8 @@ public struct Service: Identifiable, Equatable, Sendable {
   }
 
   public var id: String { name }
+
+  public var runsThroughRosetta: Bool { (platform ?? settings.platform) == .intel }
 
   public var macPort: Int? {
     composePort.flatMap(portChoices.macPort)
@@ -47,6 +50,14 @@ public struct Service: Identifiable, Equatable, Sendable {
     for port in composePorts where portChoices.macPort(for: port.mac) == macPort {
       portChoices.set(choice, for: port.mac)
     }
+  }
+
+  var withoutState: Service {
+    var service = self
+    service.state = .off
+    service.platform = nil
+    service.portChoices = PortChoices()
+    return service
   }
 
   public var host: String? {

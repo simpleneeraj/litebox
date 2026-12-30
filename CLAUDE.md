@@ -12,6 +12,7 @@ macOS 26, Apple silicon, Swift 6, Apple `container` 1.x installed.
 
 - Core tests: `swift test --package-path LiteboxKit`
 - Core tests with real containers: `LITEBOX_REAL_ENGINE=1 swift test --package-path LiteboxKit`
+- Command line tool: `swift run --package-path LiteboxKit litebox --help`
 - App: `xcodebuild -project Litebox.xcodeproj -scheme Litebox build`
 - Rules audit: `sh ~/.claude/skills/swift-clean-code/scripts/rules.sh App`
 

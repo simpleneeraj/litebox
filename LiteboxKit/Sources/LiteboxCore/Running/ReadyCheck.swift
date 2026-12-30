@@ -26,12 +26,12 @@ struct ReadyCheck {
     }
   }
 
-  private func longestWait(for service: Service) -> Duration {
+  func longestWait(for service: Service) -> Duration {
     guard let check = service.settings.healthCheck else { return pace.longestPortWait }
     return check.startPeriod + (check.interval + check.timeout) * check.retries
   }
 
-  private func needsProof(_ service: Service) -> Bool {
+  func needsProof(_ service: Service) -> Bool {
     service.settings.healthCheck != nil || service.macPort != nil
   }
 }

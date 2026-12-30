@@ -16,6 +16,17 @@ struct ComposeProjectTests {
     return try ComposeProject(folder: folder, environment: environment)
   }
 
+  @Test func aLinkToTheFolderIsTheSameProject() throws {
+    let base = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    let (folder, link) = (base.appending(path: "shop"), base.appending(path: "link"))
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: base) }
+    try "services: { web: { image: nginx } }".write(
+      to: folder.appending(path: "compose.yaml"), atomically: true, encoding: .utf8)
+    try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder)
+    #expect(try ComposeProject(folder: link).project == ComposeProject(folder: folder).project)
+  }
+
   @Test func readingAFolderExplainsWhatIsWrong() throws {
     let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -209,6 +220,7 @@ struct ComposeProjectTests {
     ("services:\n  a:\n    image: x\n    ports: [{ target: 80, published: \"80-90\" }]\n", 4),
     ("services:\n  a:\n    image: x\n    depends_on: [b]\n", 2),
     ("services:\n  a:\n    image: x\n    restart: maybe\n", 4),
+    ("services:\n  a:\n    image: x\n    platform: linux/arm/v7\n", 4),
     ("name: x\n", 1),
     ("services:\n  a: [\n", 3),
   ])

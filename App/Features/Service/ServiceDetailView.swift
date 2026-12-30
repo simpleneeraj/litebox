@@ -19,10 +19,11 @@ struct ServiceDetailView: View {
         MemoryMeter(megabytes: megabytes)
       }
       if let failure = service.state.failure {
-        FailureNote(failure: failure)
+        FailureNote(failure: failure) { store.downloadAnyway(in: project.id) }
       }
       Divider()
       LogView(service: service, project: project)
+      actions
     }
     .padding(Spacing.large)
     .frame(maxHeight: .infinity, alignment: .top)
@@ -31,24 +32,36 @@ struct ServiceDetailView: View {
   private var canRestart: Bool { service.state.isReady || service.state.failure != nil }
 
   private var header: some View {
-    HStack(alignment: .top) {
-      VStack(alignment: .leading, spacing: Spacing.hairline) {
-        Label {
-          Text(verbatim: service.name)
-        } icon: {
-          Image(systemName: service.kind.systemImage)
-            .foregroundStyle(Color(.textSecondary))
-        }
-        .font(.title2.weight(.semibold))
-        Text(verbatim: service.source.title)
+    VStack(alignment: .leading, spacing: Spacing.hairline) {
+      Label {
+        Text(verbatim: service.name)
+      } icon: {
+        Image(systemName: service.kind.systemImage)
           .foregroundStyle(Color(.textSecondary))
       }
-      Spacer()
-      Button("Restart", systemImage: "arrow.clockwise") {
+      .font(.title2.weight(.semibold))
+      Text(verbatim: service.source.title)
+        .foregroundStyle(Color(.textSecondary))
+      if service.runsThroughRosetta {
+        Text("Intel image, runs slower through Rosetta")
+          .font(.callout)
+          .foregroundStyle(Color(.textSecondary))
+      }
+    }
+  }
+
+  private var actions: some View {
+    HStack(spacing: Spacing.medium) {
+      TerminalButton(service: service, project: project)
+      Button {
         store.restart(service.id, in: project.id)
+      } label: {
+        Label("Restart", systemImage: "arrow.clockwise")
+          .frame(maxWidth: .infinity)
       }
       .disabled(!canRestart)
     }
+    .controlSize(.large)
   }
 }
 

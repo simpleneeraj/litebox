@@ -7,6 +7,7 @@ extension ServerPainter {
     case .api: paintChips()
     case .cache: paintMemorySticks()
     case .database: paintDisks()
+    case nil: break
     }
   }
 

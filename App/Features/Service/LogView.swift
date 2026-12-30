@@ -16,7 +16,7 @@ struct LogView: View {
         .font(.callout)
         .foregroundStyle(Color(.textSecondary))
       if lines.isEmpty {
-        Text("Logs appear here when \(service.name) is running.")
+        Text(emptyText)
           .foregroundStyle(Color(.textSecondary))
       } else {
         output
@@ -24,6 +24,11 @@ struct LogView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .task(id: source) { await follow() }
+  }
+
+  private var emptyText: LocalizedStringResource {
+    service.state.isRunning
+      ? "\(service.name) hasn’t logged anything yet." : "Logs appear here when \(service.name) is running."
   }
 
   private var output: some View {

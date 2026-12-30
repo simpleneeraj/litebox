@@ -1,0 +1,14 @@
+{
+  "missing": "HTTP request to https://registry-1.docker.io/v2/library/thisdoesnotexist-zz/manifests/1 failed with response: 401 Unauthorized. Reason: Unknown, no credentials found for host registry-1.docker.io",
+  "private": "HTTP request to https://ghcr.io/v2/apple/private-nope/manifests/1 failed with response: 401 Unauthorized. Reason: access denied or wrong credentials, no credentials found for host ghcr.io",
+  "wrongTag": "HTTP request to https://registry-1.docker.io/v2/library/alpine/manifests/nosuchtag failed with response: 404 Not Found. Reason: Unknown",
+  "rateLimited": "HTTP request to http://localhost:39555/v2/team/app/manifests/1 failed with response: 429 Too Many Requests. Reason: Unknown",
+  "unavailable": "HTTP request to http://localhost:39555/v2/team/app/manifests/1 failed with response: 503 Service Unavailable. Reason: Unknown",
+  "unknownHost": "failed to resolve either repository hostname registry.invalid",
+  "refused": "POSIXErrorCode(rawValue: 61): Connection refused",
+  "timedOut": "HTTPClientError.connectTimeout",
+  "intelIndex": "unsupported platform Platform(osVersion: nil, osFeatures: nil, variant: Optional(\"v8\"), _rawOS: \"linux\", _rawArch: \"arm64\")",
+  "intelManifest": "image sha256:c621c699e1becc851a27716df9773fa9a3f6bccb331e6702330057a688fd1d5a does not support required platforms",
+  "intelBase": "unsupported: \"platform linux/arm64\"",
+  "missingBase": "internalError: \"HTTP request to https://registry-1.docker.io/v2/library/thisdoesnotexist-zz/manifests/1 failed with response: 401 Unauthorized. Reason: Unknown, no credentials found for host registry-1.docker.io\""
+}

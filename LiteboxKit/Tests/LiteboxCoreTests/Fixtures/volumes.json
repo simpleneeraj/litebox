@@ -1,0 +1,30 @@
+[
+  {
+    "configuration": {
+      "creationDate": "2026-12-30T14:20:39Z",
+      "driver": "local",
+      "format": "ext4",
+      "labels": {},
+      "name": "zz-core-plain",
+      "options": {},
+      "sizeInBytes": 549755813888,
+      "source": "/volumes/zz-core-plain/volume.img"
+    },
+    "id": "zz-core-plain"
+  },
+  {
+    "configuration": {
+      "creationDate": "2026-12-30T14:20:39Z",
+      "driver": "local",
+      "format": "ext4",
+      "labels": {
+        "litebox.project": "litebox-shop"
+      },
+      "name": "litebox-shop-data",
+      "options": {},
+      "sizeInBytes": 549755813888,
+      "source": "/volumes/litebox-shop-data/volume.img"
+    },
+    "id": "litebox-shop-data"
+  }
+]

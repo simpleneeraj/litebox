@@ -1,11 +1,15 @@
 public actor ProjectRunner {
   public typealias Update = @Sendable (Service) async -> Void
 
-  private let engine: any Engine
-  private let pace: Pace
+  let engine: any Engine
+  let pace: Pace
   private let update: Update
-  private var project: Project
-  private var heldLock: ProjectLock?
+  var project: Project
+  var firstSeenStarting: [Service.ID: ContinuousClock.Instant] = [:]
+  var heldLock: ProjectLock?
+  var isWaitingForLock = false
+  var keeper: ProjectLock?
+  var measuring: Task<Void, Never>?
   var histories: [Service.ID: RestartHistory] = [:]
 
   public init(project: Project, engine: any Engine, pace: Pace = Pace(), update: @escaping Update) {
@@ -15,12 +19,10 @@ public actor ProjectRunner {
     self.update = update
   }
 
-  public func run() async {
+  @discardableResult
+  public func start() async -> Project {
     await startWaitingServices()
-    repeat {
-      await advanceAll()
-      try? await Task.sleep(for: pace.crashCheck)
-    } while !Task.isCancelled && project.services.contains { $0.state.isRunning }
+    return project
   }
 
   private func startWaitingServices() async {
@@ -29,11 +31,12 @@ public actor ProjectRunner {
     do {
       heldLock = try engine.lock(project)
       defer { releaseHeldLock() }
+      try await engine.forgetStop(of: waiting, in: project)
       project = try await engine.withSavedPorts(project)
       await advanceAll()
     } catch {
       for service in waiting {
-        await set(.failed(.engine(error)), for: service)
+        await set(.failed(.notStarted(error)), for: service)
       }
     }
   }
@@ -59,59 +62,23 @@ public actor ProjectRunner {
     }
   }
 
-  private func hasWhatItNeeds(_ service: Service) -> Bool {
+  func hasWhatItNeeds(_ service: Service) -> Bool {
     service.settings.dependsOn.allSatisfy { project.service($0)?.state.isReady ?? true }
   }
 
-  private func restartIfStopped(_ service: Service) async {
-    guard case .stopped(let exitCode) = try? await engine.condition(of: service, in: project),
-      !Task.isCancelled, let lock = heldLock ?? (try? engine.lock(project))
-    else { return }
-    defer { if heldLock == nil { lock.release() } }
-    if await shouldRestart(service, exitCode: exitCode) {
-      await start(service)
-    }
-  }
-
-  private func start(_ service: Service) async {
-    await set(.starting, for: service)
-    do {
-      var isDone = false
-      while !isDone {
-        try await engine.start(service, in: project)
-        isDone = try await !needsAnotherStart(service, after: readyCheck.result(for: service, in: project))
-      }
-    } catch let conflict as PortConflict {
-      await set(.blocked(conflict), for: service)
-    } catch {
-      await set(.failed(.engine(error)), for: service)
-    }
-  }
-
-  private func needsAnotherStart(_ service: Service, after result: ReadyCheck.Result) async throws -> Bool {
-    switch result {
-    case .ready:
-      await set(.running(megabytes: try await engine.megabytes(of: service, in: project)), for: service)
-      return false
-    case .notReady:
-      await set(.failed(.notReady(service, lastLines: await lastLines(of: service))), for: service)
-      return false
-    case .stopped(let exitCode):
-      guard await shouldRestart(service, exitCode: exitCode) else { return false }
-      try await Task.sleep(for: pace.readyCheck)
-      return true
-    }
-  }
-
-  private var readyCheck: ReadyCheck { ReadyCheck(engine: engine, pace: pace) }
-
   func lastLines(of service: Service) async -> [String] {
-    (try? await engine.lastLines(of: service, in: project)) ?? []
+    (try? await engine.lastLines(Self.failureLineCount, of: service, in: project)) ?? []
   }
 
   func set(_ state: ServiceState, for service: Service) async {
-    guard !Task.isCancelled else { return }
-    project.setState(state, of: service.id)
-    if let changed = project.service(service.id) { await update(changed) }
+    guard var changed = project.service(service.id) else { return }
+    changed.state = state
+    await replace(with: changed)
+  }
+
+  func replace(with service: Service) async {
+    guard !Task.isCancelled, project.service(service.id) != service else { return }
+    project.replace(service)
+    await update(service)
   }
 }

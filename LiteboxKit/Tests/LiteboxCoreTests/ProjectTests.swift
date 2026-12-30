@@ -40,6 +40,8 @@ struct ProjectTests {
     project.setState(.running(megabytes: 212), of: "web")
     #expect(project.phase == .running)
     #expect(project.megabytes == 308)
+    project.restore(["db": .running(megabytes: nil), "web": .running(megabytes: nil)])
+    #expect(project.megabytes == nil)
   }
 
   @Test func aStartThatWasCutShortIsPartlyRunning() {
@@ -56,6 +58,16 @@ struct ProjectTests {
     project.queueServices()
     #expect(project.service("db")?.state == .running(megabytes: 96))
     #expect(project.service("web")?.state == .waiting)
+  }
+
+  @Test func aRestartAlsoQueuesWhatWasStillStarting() {
+    var project = makeProject()
+    project.restore(["db": .running(megabytes: 96), "web": .starting])
+    project.queueRestart(of: "db")
+    #expect(project.services.map(\.state) == [.waiting, .waiting])
+    project.restore(["db": .running(megabytes: 96)])
+    project.queueRestart(of: "db")
+    #expect(project.services.map(\.state) == [.waiting, .off])
   }
 
   @Test func turningOffStopsEverything() {
@@ -89,6 +101,14 @@ struct ProjectTests {
     var project = makeBlockedProject()
     project.apply(.tryAgain)
     #expect(project.service("db")?.macPort == 5432)
+  }
+
+  @Test func onlyAServiceThatIsUpCanHaveAShell() {
+    let failure = ServiceFailure(title: "api didn’t open port 3000", nextStep: "", lastLines: [])
+    let open: [ServiceState] = [.starting, .running(megabytes: 1), .failed(failure)]
+    let closed: [ServiceState] = [.off, .waiting, .finished, .blocked(conflict)]
+    #expect(open.allSatisfy { $0.mayHaveRunningContainer })
+    #expect(!closed.contains { $0.mayHaveRunningContainer })
   }
 
   @Test func theWebsiteIsTheOneToOpen() {

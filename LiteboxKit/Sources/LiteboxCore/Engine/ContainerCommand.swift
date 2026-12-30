@@ -2,11 +2,18 @@ import Foundation
 
 public struct ContainerCommand: Sendable {
   private let executable: URL
+  private let patience: Duration
   private let newline = UInt8(ascii: "\n")
+  private let carriageReturn = UInt8(ascii: "\r")
 
-  public init(executable: URL = URL(filePath: "/usr/local/bin/container")) {
+  public init(
+    executable: URL = URL(filePath: "/usr/local/bin/container"), patience: Duration = .seconds(5)
+  ) {
     self.executable = executable
+    self.patience = patience
   }
+
+  var program: String { executable.path }
 
   public func run(_ arguments: [String]) async throws -> String {
     let output = Pipe()
@@ -20,14 +27,23 @@ public struct ContainerCommand: Sendable {
       async let outputText = output.text
       async let errorText = errors.text
       let (result, reason) = await (outputText, errorText)
-      let status = await exits.first { _ in true }
+      let status = await Task { await exits.first { _ in true } }.value
       try Task.checkCancellation()
       guard status == 0 else {
-        throw EngineError.commandFailed(command: arguments.first ?? "", reason: Self.reason(in: reason))
+        throw EngineError.commandFailed(
+          command: arguments.first ?? "", reason: Self.reason(in: reason.isEmpty ? result : reason))
       }
       return result
     } onCancel: {
-      process.terminate()
+      end(process)
+    }
+  }
+
+  private func end(_ process: Process) {
+    process.terminate()
+    Task {
+      try? await Task.sleep(for: patience)
+      if process.isRunning { kill(process.processIdentifier, SIGKILL) }
     }
   }
 
@@ -35,7 +51,7 @@ public struct ContainerCommand: Sendable {
     _ = try await Task { try await run(arguments) }.value
   }
 
-  public func lines(_ arguments: [String]) -> AsyncStream<String> {
+  func lines(_ arguments: [String], hiding secrets: Secrets) -> AsyncStream<String> {
     AsyncStream { continuation in
       let output = Pipe()
       guard let process = try? launch(arguments, output: output, errors: output) else {
@@ -48,11 +64,12 @@ public struct ContainerCommand: Sendable {
           var lines = (unfinished + chunk).split(separator: newline, omittingEmptySubsequences: false)
           unfinished = Data(lines.removeLast())
           for line in lines {
-            continuation.yield(String(decoding: line, as: UTF8.self))
+            let text = line.last == carriageReturn ? line.dropLast() : line
+            continuation.yield(secrets.hide(in: String(decoding: text, as: UTF8.self)))
           }
         }
         if !unfinished.isEmpty {
-          continuation.yield(String(decoding: unfinished, as: UTF8.self))
+          continuation.yield(secrets.hide(in: String(decoding: unfinished, as: UTF8.self)))
         }
         continuation.finish()
       }

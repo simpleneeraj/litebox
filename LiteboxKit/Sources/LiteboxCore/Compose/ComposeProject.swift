@@ -13,7 +13,7 @@ public struct ComposeProject: Equatable, Sendable {
   public init(
     folder: URL, environment: [String: String] = ProcessInfo.processInfo.environment
   ) throws {
-    let folder = URL(filePath: folder.path, directoryHint: .isDirectory)
+    let folder = URL(filePath: folder.resolvingSymlinksInPath().path, directoryHint: .isDirectory)
     let files = Self.fileNames.map { folder.appending(path: $0) }
     guard let file = files.first(where: { FileManager.default.fileExists(atPath: $0.path) }) else {
       throw ComposeError.noFile(folder: folder.path)
@@ -24,15 +24,21 @@ public struct ComposeProject: Equatable, Sendable {
     var reader = ServiceReader(folder: folder, variables: variables.values)
     let services = try reader.services(in: root)
 
-    project = Project(
+    var project = Project(
       name: try root.entries().first { $0.key == "name" }?.value.text ?? folder.lastPathComponent,
       folder: folder.path, servicesInStartOrder: try StartOrder.sorted(services))
+    project.secretVariables = (Secrets.values(in: variables.values) + variables.secretDefaults).sorted()
+    self.project = project
     unsupportedKeys = reader.unsupportedKeys.sorted { $0.line < $1.line }
     emptyVariables = variables.empty
   }
 
   public var unsupportedNames: Set<String> {
     Set(unsupportedKeys.map(\.name))
+  }
+
+  public func needsConsent(beyond accepted: Set<String>) -> Bool {
+    !unsupportedNames.isSubset(of: accepted)
   }
 
   public static func read(_ folder: String) throws(ComposeError) -> ComposeProject {

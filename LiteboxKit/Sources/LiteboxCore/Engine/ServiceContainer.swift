@@ -10,6 +10,9 @@ public struct ServiceContainer: Identifiable, Equatable, Sendable {
   let configHash: String?
   var portChoices = PortChoices()
   var publishedPorts: [PublishedPort] = []
+  var project: String?
+  var platform = Platform.appleSilicon
+  var volumes: Set<String> = []
 
   var displayName: String {
     guard let folder, !service.isEmpty else { return id }
@@ -25,6 +28,12 @@ extension ServiceContainer: Decodable {
   private struct Configuration: Decodable {
     let labels: [String: String]?
     let publishedPorts: [PublishedPort]?
+    let platform: ContainerPlatform?
+    let mounts: [ContainerMount]?
+  }
+
+  private struct ContainerPlatform: Decodable {
+    let architecture: String?
   }
 
   private struct Status: Decodable {
@@ -51,6 +60,9 @@ extension ServiceContainer: Decodable {
     folder = labels[ContainerLabel.folder]
     configHash = labels[ContainerLabel.configHash]
     portChoices = PortChoices(label: labels[ContainerLabel.portChoices] ?? "")
+    project = labels[ContainerLabel.project]
+    platform = configuration?.platform?.architecture.flatMap(Platform.init(architecture:)) ?? .appleSilicon
+    volumes = Set((configuration?.mounts ?? []).compactMap(\.volume))
     publishedPorts = configuration?.publishedPorts ?? []
     isRunning = status?.state == "running"
     startDate = status?.startedDate.flatMap { try? Date($0, strategy: .iso8601) }

@@ -18,7 +18,7 @@ extension ProjectStore {
 
   func open(_ folder: String) -> Project.ID? {
     guard let compose = read(folder) else { return nil }
-    guard hasOnlyAcceptedKeys(compose) else {
+    guard !needsConsent(compose) else {
       unsupportedProject = compose
       return nil
     }
@@ -28,11 +28,12 @@ extension ProjectStore {
   func accept(_ compose: ComposeProject) -> Project.ID {
     let project = compose.project
     acceptedKeys[project.id] = compose.unsupportedNames
+    guard !tasks.isChanging(project.id) else { return project.id }
     unreadableFolders.removeAll { $0 == project.folder }
     projects.removeAll { $0.id == project.id }
     projects.insert(project, at: 0)
     recents.add(project.folder)
-    replaceTask(of: project.id) { await $0.restore(project) }
+    followAgain(project.id)
     return project.id
   }
 
@@ -64,13 +65,13 @@ extension ProjectStore {
     }
   }
 
-  private func hasOnlyAcceptedKeys(_ compose: ComposeProject) -> Bool {
-    compose.unsupportedNames.isSubset(of: acceptedKeys[compose.project.id] ?? [])
+  private func needsConsent(_ compose: ComposeProject) -> Bool {
+    compose.needsConsent(beyond: acceptedKeys[compose.project.id] ?? [])
   }
 
   func rereadFile(of id: Project.ID) -> Bool {
     guard let project = project(id), let compose = read(project.folder) else { return false }
-    guard hasOnlyAcceptedKeys(compose) else {
+    guard !needsConsent(compose) else {
       unsupportedProject = compose
       return false
     }

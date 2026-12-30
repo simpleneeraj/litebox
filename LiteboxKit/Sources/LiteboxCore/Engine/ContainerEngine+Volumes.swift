@@ -24,7 +24,7 @@ extension ContainerEngine {
     _ = try await command.run(["volume", "delete", volume.name])
   }
 
-  private func hasImage(_ name: String) async throws -> Bool {
+  func hasImage(_ name: String) async throws -> Bool {
     do {
       _ = try await command.run(["image", "inspect", name])
       return true

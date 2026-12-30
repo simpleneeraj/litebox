@@ -20,6 +20,7 @@ struct MenuBarRow: View {
           .font(.callout)
           .foregroundStyle(Color(.textSecondary))
       }
+      .accessibilityElement(children: .combine)
       Spacer()
       toggleButton
         .labelStyle(.iconOnly)
@@ -32,10 +33,18 @@ struct MenuBarRow: View {
 
   private var isOff: Bool { project.phase == .off }
 
+  private var startHint: Text {
+    store.enginePhase.blocksProjects
+      ? Text("Apple’s container tool isn’t ready. Open \(Product.name) to see what to do.")
+      : Text("Start \(project.name)")
+  }
+
   @ViewBuilder
   private var toggleButton: some View {
     if isOff {
       Button("Start \(project.name)", systemImage: "play.fill") { store.start(project.id) }
+        .disabled(!store.enginePhase.allowsStart(of: project))
+        .help(startHint)
     } else {
       Button("Stop \(project.name)", systemImage: "stop.fill") { store.stop(project.id) }
     }

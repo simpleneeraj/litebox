@@ -1,9 +1,9 @@
 extension ContainerEngine {
-  func checkPorts(of service: Service, in project: Project) async throws {
-    guard !service.publishedPorts.isEmpty else { return }
+  func checkPorts(_ ports: [PortMapping], of service: Service, in project: Project) async throws {
+    guard !ports.isEmpty else { return }
     let check = PortCheck(
       project: project, listeners: try await listeners(), runningContainers: try await runningContainers())
-    if let conflict = check.conflict(of: service) { throw conflict }
+    if let conflict = check.conflict(of: service, on: ports) { throw conflict }
   }
 
   private func listeners() async throws -> [PortListener] {

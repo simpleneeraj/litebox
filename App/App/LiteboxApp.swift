@@ -11,6 +11,7 @@ struct LiteboxApp: App {
   init() {
     let store = ProjectStore(engine: ContainerEngine())
     store.loadRecentFolders()
+    store.watchForChanges()
     _store = State(initialValue: store)
     _selectedProject = State(initialValue: store.projects.first?.id)
   }
@@ -19,11 +20,6 @@ struct LiteboxApp: App {
     Window(Text(verbatim: Product.name), id: Self.mainWindow) {
       RootView(selectedProject: $selectedProject)
         .environment(store)
-        .task {
-          store.restoreStates()
-          await store.loadRunningFolders()
-          selectedProject = selectedProject ?? store.projects.first?.id
-        }
         .frame(minWidth: Measure.windowMinimum.width, minHeight: Measure.windowMinimum.height)
     }
     .defaultSize(Measure.windowUsual)
@@ -34,8 +30,7 @@ struct LiteboxApp: App {
       MenuBarView()
         .environment(store)
     } label: {
-      Label(
-        Product.name, systemImage: store.hasRunningProject ? "square.stack.3d.up.fill" : "square.stack.3d.up")
+      MenuBarIcon(isRunning: store.hasRunningProject)
     }
     .menuBarExtraStyle(.window)
   }

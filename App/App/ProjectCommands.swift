@@ -23,10 +23,7 @@ struct ProjectCommands: Commands {
   }
 
   private var canStart: Bool {
-    switch project?.phase {
-    case .off, .partlyRunning: true
-    default: false
-    }
+    project.map(store.enginePhase.allowsStart) ?? false
   }
 
   private var project: Project? { store.project(selectedProject) }

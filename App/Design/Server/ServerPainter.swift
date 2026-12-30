@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ServerPainter {
   let context: GraphicsContext
-  let kind: ServiceKind
+  let kind: ServiceKind?
   let light: ServerLight
   let isHighlighted: Bool
 

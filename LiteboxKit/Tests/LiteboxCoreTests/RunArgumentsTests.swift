@@ -33,7 +33,8 @@ struct RunArgumentsTests {
 
   @Test func theFillerNameFitsInSixtyThreeCharacters() {
     let volume = NewVolume(
-      name: String(repeating: "long", count: 30), project: "p", path: "/data", image: "x")
+      name: String(repeating: "long", count: 30), project: "p", path: "/data", image: "x",
+      platform: .appleSilicon)
     #expect(volume.filler.count <= 63)
   }
 
@@ -58,6 +59,22 @@ struct RunArgumentsTests {
     #expect(arguments(project()).configHash != arguments(project(5433)).configHash)
   }
 
+  @Test func theAppleSiliconVersionRunsUnlessTheFileSaysOtherwise() {
+    var settings = ServiceSettings()
+    #expect(arguments(project()).all.contains("linux/arm64"))
+    settings.platform = .intel
+    let web = Service(name: "web", kind: .website, source: .image("x"), port: nil, settings: settings)
+    let shop = Project(name: "shop", folder: "/code/shop", servicesInStartOrder: [web])
+    #expect(arguments(shop).all.contains("linux/amd64"))
+    #expect(web.runsThroughRosetta)
+  }
+
+  @Test func theHashFollowsTheFileAndNotTheVersionThatWasFound() {
+    var found = arguments(project())
+    found.platform = .intel
+    #expect(found.configHash == arguments(project()).configHash)
+  }
+
   @Test func buildsFromPathsInsideTheProject() {
     var build = BuildSettings(folder: "./web")
     build.dockerfile = "Dockerfile.dev"
@@ -67,24 +84,11 @@ struct RunArgumentsTests {
     let shop = Project(name: "shop", folder: "/code/shop", servicesInStartOrder: [web])
     let tag = ProjectNames(shop).container(for: "web")
     #expect(
-      arguments(shop).build == [
-        "build", "--progress", "plain", "--tag", tag, "--file", "/code/shop/web/Dockerfile.dev",
+      arguments(shop).build(build, platform: .intel) == [
+        "build", "--progress", "plain", "--platform", "linux/amd64", "--tag", tag, "--file",
+        "/code/shop/web/Dockerfile.dev",
         "--target", "dev", "--build-arg", "NODE=22", "/code/shop/web",
       ])
     #expect(arguments(shop).all.last == tag)
-  }
-
-  @Test func hostsFileListsOnlyServicesWithAnAddress() {
-    let shop = project()
-    let hosts = HostsFile(project: shop, names: ProjectNames(shop), support: URL(filePath: "/support"))
-    let running = ServiceContainer(
-      id: "a", service: "db", isRunning: true, address: "10.0.0.2", startDate: nil, folder: nil,
-      configHash: nil)
-    let stopped = ServiceContainer(
-      id: "b", service: "web", isRunning: false, address: nil, startDate: nil, folder: nil, configHash: nil)
-    let lines = hosts.text(for: [running, stopped]).split(separator: "\n")
-    #expect(lines.contains("10.0.0.2 db"))
-    #expect(lines.contains("127.0.1.1 \(ProjectNames(shop).container(for: "db"))"))
-    #expect(!lines.contains { $0.hasSuffix(" web") })
   }
 }

@@ -4,7 +4,7 @@ extension ServerPainter {
   func paintShadow() {
     var shadow = context
     shadow.addFilter(.shadow(color: Color(.serverShadow), radius: 8, y: 12))
-    shadow.fill(caseOutline, with: .color(Color(.serverFrontShade)))
+    shadow.fill(ServerCase.outline, with: .color(Color(.serverFrontShade)))
   }
 
   func paintCase() {
@@ -17,7 +17,7 @@ extension ServerPainter {
         Isometric.point(90, half), Isometric.point(half, 90),
         Isometric.point(half, 90, -depth), Isometric.point(90, half, -depth),
       ]), .serverShine)
-    stroke(caseOutline, edge, width: 1)
+    stroke(ServerCase.outline, edge, width: 1)
   }
 
   func paintTop() {
@@ -27,15 +27,6 @@ extension ServerPainter {
     stroke(Isometric.roundedSquare(half: 97, corner: 11), .serverShine, width: 0.6)
     paintScrews()
     paintWell()
-  }
-
-  private var caseOutline: Path {
-    let top = Isometric.roundedSquare(half: ServerMeasure.halfWidth, corner: 12)
-    let bottom = top.offsetBy(dx: 0, dy: ServerMeasure.depth)
-    let bounds = top.boundingRect
-    let middle = Path(
-      CGRect(x: bounds.minX, y: bounds.midY, width: bounds.width, height: ServerMeasure.depth))
-    return top.union(middle).union(bottom)
   }
 
   private func paintScrews() {

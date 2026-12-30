@@ -14,13 +14,19 @@ struct RootView: View {
       .toolbar { toolbar }
       .toolbar(removing: .title)
       .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+      .task { store.prepareEngine() }
+      .onChange(of: store.projects.first?.id) { _, first in
+        selectedProject = selectedProject ?? first
+      }
       .onChange(of: selectedProject) { selectedService = nil }
       .modifier(FolderPrompts(isChoosingFolder: $isChoosingFolder, selectedProject: $selectedProject))
   }
 
   @ViewBuilder
   private var content: some View {
-    if let project = store.project(selectedProject) {
+    if store.enginePhase.blocksProjects {
+      EngineView(phase: store.enginePhase)
+    } else if let project = store.project(selectedProject) {
       ProjectView(project: project, selectedService: $selectedService)
         .inspector(isPresented: isShowingDetails) {
           details(of: project)
@@ -46,10 +52,12 @@ struct RootView: View {
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .navigation) {
-      ProjectMenu(selectedProject: $selectedProject, onOpenFolder: openFolder)
+      if !store.enginePhase.blocksProjects {
+        ProjectMenu(selectedProject: $selectedProject, onOpenFolder: openFolder)
+      }
     }
     ToolbarItem(placement: .primaryAction) {
-      if let project = store.project(selectedProject) {
+      if !store.enginePhase.blocksProjects, let project = store.project(selectedProject) {
         Text(project.summary)
           .foregroundStyle(Color(.textSecondary))
           .monospacedDigit()

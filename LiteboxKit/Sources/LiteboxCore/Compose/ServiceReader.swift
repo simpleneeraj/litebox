@@ -8,7 +8,7 @@ struct ServiceReader {
 
   private static let serviceKeys: Set<String> = [
     "image", "build", "command", "ports", "environment", "env_file", "volumes", "depends_on",
-    "healthcheck", "restart",
+    "healthcheck", "restart", "platform",
   ]
 
   init(folder: URL, variables: [String: String]) {
@@ -64,6 +64,7 @@ struct ServiceReader {
     var settings = ServiceSettings()
     let volumes = VolumeReader(folder: folder, service: service)
     settings.morePorts = morePorts
+    settings.platform = try values["platform"].flatMap { try platform($0, of: service) }
     settings.command = try values["command"].map(command) ?? []
     settings.environment = try environment.values(in: values)
     settings.volumes = try values["volumes"]?.items().map(volumes.volume) ?? []

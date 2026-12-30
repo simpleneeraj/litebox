@@ -2,6 +2,9 @@ public struct Project: Identifiable, Equatable, Sendable {
   public let name: String
   public let folder: String
   public private(set) var services: [Service]
+  var secretVariables: [String] = []
+  private(set) var downloadsOnFullDisk = false
+  var isTest = false
 
   public init(name: String, folder: String, servicesInStartOrder: [Service]) {
     self.name = name
@@ -28,8 +31,9 @@ public struct Project: Identifiable, Equatable, Sendable {
     blockedService.flatMap(conflict)
   }
 
-  public var megabytes: Int {
-    services.compactMap(\.state.megabytes).reduce(0, +)
+  public var megabytes: Int? {
+    let measured = services.compactMap(\.state.megabytes)
+    return measured.isEmpty ? nil : measured.reduce(0, +)
   }
 
   public var website: Service? {
@@ -45,16 +49,19 @@ public struct Project: Identifiable, Equatable, Sendable {
     services[index].state = state
   }
 
-  public mutating func queueServices() {
-    for index in services.indices where !services[index].state.isReady {
-      services[index].state = .waiting
-    }
-  }
-
   public mutating func restore(_ states: [Service.ID: ServiceState]) {
     for index in services.indices {
       services[index].state = states[services[index].id] ?? .off
     }
+  }
+
+  public mutating func downloadAnyway() {
+    downloadsOnFullDisk = true
+  }
+
+  mutating func setPlatform(_ platform: Platform, of id: Service.ID) {
+    guard let index = services.firstIndex(where: { $0.id == id }) else { return }
+    services[index].platform = platform
   }
 
   func withSavedPorts(of containers: [ServiceContainer]) -> Project {
@@ -64,6 +71,13 @@ public struct Project: Identifiable, Equatable, Sendable {
       project.services[index].portChoices.fillGaps(from: container.portChoices)
     }
     return project
+  }
+
+  mutating func usePorts(ofRunning containers: [ServiceContainer]) {
+    for container in containers where container.isRunning {
+      guard let index = services.firstIndex(where: { $0.id == container.service }) else { continue }
+      services[index].portChoices = container.portChoices
+    }
   }
 
   public mutating func replace(_ service: Service) {

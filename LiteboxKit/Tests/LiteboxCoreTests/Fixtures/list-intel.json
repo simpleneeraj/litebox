@@ -1,0 +1,96 @@
+[
+  {
+    "configuration": {
+      "capAdd": [],
+      "capDrop": [],
+      "creationDate": "2026-12-30T14:20:39Z",
+      "dns": {
+        "nameservers": [],
+        "options": [],
+        "searchDomains": []
+      },
+      "id": "zz-core-a",
+      "image": {
+        "descriptor": {
+          "digest": "sha256:6b696187ef5fcc74cbf208c43ee10c943a988080345f830a3fba53e65a0de0d3",
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "size": 1341
+        },
+        "reference": "docker.io/amd64/busybox:latest"
+      },
+      "initProcess": {
+        "arguments": [
+          "-c",
+          "echo hi > /d/x; uname -m; sleep 600"
+        ],
+        "environment": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "executable": "sh",
+        "rlimits": [],
+        "supplementalGroups": [],
+        "terminal": false,
+        "user": {
+          "id": {
+            "gid": 0,
+            "uid": 0
+          }
+        },
+        "workingDirectory": "/"
+      },
+      "labels": {},
+      "mounts": [
+        {
+          "destination": "/d",
+          "options": [],
+          "source": "/volumes/zz-core-vol/volume.img",
+          "type": {
+            "volume": {
+              "cache": {
+                "on": {}
+              },
+              "format": "ext4",
+              "name": "zz-core-vol",
+              "sync": {
+                "fsync": {}
+              }
+            }
+          }
+        }
+      ],
+      "networks": [
+        {
+          "network": "default",
+          "options": {
+            "hostname": "zz-core-a",
+            "mtu": 1280
+          }
+        }
+      ],
+      "platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      },
+      "publishedPorts": [],
+      "publishedSockets": [],
+      "readOnly": false,
+      "resources": {
+        "cpuOverhead": 1,
+        "cpus": 4,
+        "memoryInBytes": 1073741824
+      },
+      "rosetta": true,
+      "runtimeHandler": "container-runtime-linux",
+      "ssh": false,
+      "sysctls": {},
+      "useInit": false,
+      "virtualization": false
+    },
+    "id": "zz-core-a",
+    "status": {
+      "networks": [],
+      "startedDate": "2026-12-30T14:20:39Z",
+      "state": "stopped"
+    }
+  }
+]

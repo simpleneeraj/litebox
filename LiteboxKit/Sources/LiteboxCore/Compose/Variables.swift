@@ -3,6 +3,7 @@ import Yams
 struct Variables {
   let values: [String: String]
   private(set) var empty: [String] = []
+  private(set) var secretDefaults: [String] = []
 
   init(values: [String: String]) {
     self.values = values
@@ -71,13 +72,19 @@ struct Variables {
     let current = isMissing ? nil : values[name]
     let word = String(rule.dropFirst())
     switch rule.first {
-    case "-": return try current ?? expand(word)
+    case "-": return try current ?? defaultValue(word, of: name)
     case "+": return try current == nil ? "" : expand(word)
     case "?":
       guard let current else { throw ComposeError.missingVariable(name: name, message: word) }
       return current
     default: return value(of: name)
     }
+  }
+
+  private mutating func defaultValue(_ word: String, of name: String) throws -> String {
+    let value = try expand(word)
+    if Secrets.isSecret(name: name) { secretDefaults.append(value) }
+    return value
   }
 
   private mutating func value(of name: String) -> String {

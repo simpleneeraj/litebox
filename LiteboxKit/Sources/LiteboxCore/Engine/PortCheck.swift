@@ -7,9 +7,9 @@ struct PortCheck {
   let runningContainers: [ServiceContainer]
   var answers: (Int) -> Bool = LocalPort.answers
 
-  func conflict(of service: Service) -> PortConflict? {
+  func conflict(of service: Service, on ports: [PortMapping]) -> PortConflict? {
     let ownContainer = ProjectNames(project).container(for: service.id)
-    for port in service.publishedPorts {
+    for port in ports {
       let container = runningContainers.first { $0.publishes(port) }
       let listener = listeners.first { $0.port == port.mac && $0.isUDP == port.isUDP }
       let isTaken = listener != nil || (!port.isUDP && answers(port.mac))
