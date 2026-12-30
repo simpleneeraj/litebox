@@ -1,5 +1,5 @@
 public actor ProjectRunner {
-  public typealias Update = @Sendable (Service.ID, ServiceState) async -> Void
+  public typealias Update = @Sendable (Service) async -> Void
 
   private let engine: any Engine
   private let pace: Pace
@@ -28,14 +28,19 @@ public actor ProjectRunner {
     guard !waiting.isEmpty else { return }
     do {
       heldLock = try engine.lock(project)
+      defer { releaseHeldLock() }
+      project = try await engine.withSavedPorts(project)
       await advanceAll()
-      heldLock?.release()
-      heldLock = nil
     } catch {
       for service in waiting {
         await set(.failed(.engine(error)), for: service)
       }
     }
+  }
+
+  private func releaseHeldLock() {
+    heldLock?.release()
+    heldLock = nil
   }
 
   private func advanceAll() async {
@@ -107,6 +112,6 @@ public actor ProjectRunner {
   func set(_ state: ServiceState, for service: Service) async {
     guard !Task.isCancelled else { return }
     project.setState(state, of: service.id)
-    await update(service.id, state)
+    if let changed = project.service(service.id) { await update(changed) }
   }
 }

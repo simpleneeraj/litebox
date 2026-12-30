@@ -3,7 +3,8 @@ import Testing
 @testable import LiteboxCore
 
 struct ProjectTests {
-  private let conflict = PortConflict(port: 5432, program: "postgres", processID: 812, freePort: 5433)
+  private let conflict = PortConflict(
+    port: 5432, owner: PortOwner(program: "postgres", processID: 812), freePort: 5433)
 
   private func makeProject() -> Project {
     Project(

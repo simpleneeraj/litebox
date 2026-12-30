@@ -17,10 +17,8 @@ struct PortConflictView: View {
           .accessibilityHidden(true)
         Text("Port \(plain(conflict.port)) is taken")
           .font(.title2.weight(.semibold))
-        Text(
-          "\(conflict.program) (process \(plain(conflict.processID))) is using it, so \(serviceName) can’t start."
-        )
-        .foregroundStyle(Color(.textSecondary))
+        Text(reason)
+          .foregroundStyle(Color(.textSecondary))
       }
       Picker("How to fix it", selection: $chosenFix) {
         ForEach(PortFix.allCases, id: \.self) { fix in
@@ -34,6 +32,14 @@ struct PortConflictView: View {
     }
     .padding(Spacing.large)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  private var reason: LocalizedStringResource {
+    guard let owner = conflict.owner else {
+      return "Another program is using it, so \(serviceName) can’t start."
+    }
+    return
+      "\(owner.program) (process \(plain(owner.processID))) is using it, so \(serviceName) can’t start."
   }
 
   private func option(_ fix: PortFix) -> some View {

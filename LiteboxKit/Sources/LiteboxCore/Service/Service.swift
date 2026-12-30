@@ -4,8 +4,9 @@ public struct Service: Identifiable, Equatable, Sendable {
   public let source: ServiceSource
   public let containerPort: Int?
   public let settings: ServiceSettings
-  public internal(set) var macPort: Int?
   public internal(set) var state = ServiceState.off
+  var composePort: Int?
+  var portChoices = PortChoices()
   var scheme: String
 
   public init(
@@ -17,11 +18,36 @@ public struct Service: Identifiable, Equatable, Sendable {
     self.source = source
     self.settings = settings
     containerPort = port
-    macPort = port
+    composePort = port
     scheme = kind.scheme
   }
 
   public var id: String { name }
+
+  public var macPort: Int? {
+    composePort.flatMap(portChoices.macPort)
+  }
+
+  var publishedPorts: [PortMapping] {
+    composePorts.compactMap { port in
+      portChoices.macPort(for: port.mac).map {
+        PortMapping(mac: $0, container: port.container, isUDP: port.isUDP)
+      }
+    }
+  }
+
+  private var composePorts: [PortMapping] {
+    let main = composePort.flatMap { mac in
+      containerPort.map { PortMapping(mac: mac, container: $0) }
+    }
+    return [main].compactMap(\.self) + settings.morePorts
+  }
+
+  mutating func choose(_ choice: PortChoice, insteadOf macPort: Int) {
+    for port in composePorts where portChoices.macPort(for: port.mac) == macPort {
+      portChoices.set(choice, for: port.mac)
+    }
+  }
 
   public var host: String? {
     macPort.map { "localhost:\($0)" }

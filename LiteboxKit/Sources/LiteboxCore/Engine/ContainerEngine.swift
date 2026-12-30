@@ -3,6 +3,7 @@ import Foundation
 public struct ContainerEngine: Engine {
   let command: ContainerCommand
   let support: URL
+  let lsof = ContainerCommand(executable: URL(filePath: "/usr/sbin/lsof"))
 
   public init(
     command: ContainerCommand = ContainerCommand(),
@@ -20,6 +21,7 @@ public struct ContainerEngine: Engine {
     let names = ProjectNames(project)
     let hosts = HostsFile(project: project, names: names, support: support)
     let existing = try await containers(of: project)
+    try await checkPorts(of: service, in: project)
     try await createNetwork(names.network)
     try hosts.write(existing)
     let arguments = RunArguments(service: service, project: project, hostsFile: hosts.url)
@@ -59,6 +61,10 @@ public struct ContainerEngine: Engine {
     let label = "\(ContainerLabel.project)=\(ProjectNames(project).network)"
     let json = try await command.run(["list", "--all", "--label", label, "--format", "json"])
     return try decode([ServiceContainer].self, from: json)
+  }
+
+  func runningContainers() async throws -> [ServiceContainer] {
+    try decode([ServiceContainer].self, from: try await command.run(["list", "--format", "json"]))
   }
 
   public func megabytes(of service: Service, in project: Project) async throws -> Int {

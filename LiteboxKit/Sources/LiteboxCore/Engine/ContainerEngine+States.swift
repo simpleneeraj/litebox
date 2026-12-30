@@ -1,6 +1,17 @@
 extension ContainerEngine {
-  public func states(of project: Project) async throws -> [Service.ID: ServiceState] {
-    let saved = SavedStates(project: project, containers: try await containers(of: project))
+  public func restored(_ project: Project) async throws -> Project {
+    let containers = try await containers(of: project)
+    var project = project.withSavedPorts(of: containers)
+    project.restore(try await states(in: SavedStates(project: project, containers: containers)))
+    return project
+  }
+
+  public func withSavedPorts(_ project: Project) async throws -> Project {
+    project.withSavedPorts(of: try await containers(of: project))
+  }
+
+  private func states(in saved: SavedStates) async throws -> [Service.ID: ServiceState] {
+    let project = saved.project
     var states: [Service.ID: ServiceState] = [:]
     for service in saved.running {
       states[service.id] = await state(ofRunning: service, in: saved)

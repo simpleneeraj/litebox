@@ -57,6 +57,20 @@ public struct Project: Identifiable, Equatable, Sendable {
     }
   }
 
+  func withSavedPorts(of containers: [ServiceContainer]) -> Project {
+    var project = self
+    for container in containers {
+      guard let index = services.firstIndex(where: { $0.id == container.service }) else { continue }
+      project.services[index].portChoices.fillGaps(from: container.portChoices)
+    }
+    return project
+  }
+
+  public mutating func replace(_ service: Service) {
+    guard let index = services.firstIndex(where: { $0.id == service.id }) else { return }
+    services[index] = service
+  }
+
   public mutating func turnOff() {
     for index in services.indices {
       services[index].state = .off
@@ -67,8 +81,8 @@ public struct Project: Identifiable, Equatable, Sendable {
     guard let conflict, let index = services.firstIndex(where: { $0.id == blockedService?.id })
     else { return }
     switch fix {
-    case .useFreePort: services[index].macPort = conflict.freePort
-    case .keepClosed: services[index].macPort = nil
+    case .useFreePort: services[index].choose(.moved(to: conflict.freePort), insteadOf: conflict.port)
+    case .keepClosed: services[index].choose(.closed, insteadOf: conflict.port)
     case .tryAgain: break
     }
     services[index].state = .off

@@ -43,9 +43,21 @@ Apple's image builder can trigger it too, because it uses its own network. Liteb
 - `restart` works only while Litebox is open. With `restart: always`, a container stopped from outside Litebox is started again.
 - A job that exits with code 0 counts as finished, and services that need it can start. The `service_completed_successfully` condition is not supported yet.
 
+## Ports that are taken
+
+Before each start Litebox checks every port the service opens on the Mac. If one is taken, the service is blocked and nothing is built or replaced.
+
+- Apple's tool says only that the address is in use. It also opens a port on `127.0.0.1` without an error when another program, such as AirPlay on 5000, holds it on every address.
+- `lsof` names the program. If another container holds the port, its service and folder are named instead.
+- `lsof` hides programs of other users, such as a Postgres installed for the whole Mac. Litebox finds those by connecting to the port, and cannot name them. This does not work for UDP, where Apple's error is shown.
+- `netstat` names every program, but macOS leaves out the TCP ports when an app such as Litebox runs it. It works only from a terminal.
+- Apple's tool cannot open ports below 1024 on `127.0.0.1`. Instead of port 80 Litebox offers 8080.
+
+The chosen port is saved in the label `litebox.port-choices`, such as `5432:5433` or `5432:closed`. The first number is the port in the Compose file, so changing it there drops the choice. Removing the container drops it too. The port between services never changes.
+
 ## Rebuilding the state
 
-Labels on the containers are the only record: project, folder, service and a hash of the settings.
+Labels on the containers are the only record: project, folder, service, chosen ports and a hash of the settings.
 
 - When Litebox opens, a service counts as running if its container runs and is ready. One that is not ready yet is waited for, as in a normal start.
 - A container made with other settings than the Compose file has now asks for a restart.

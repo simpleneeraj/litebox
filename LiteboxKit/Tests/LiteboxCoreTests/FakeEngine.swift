@@ -6,6 +6,9 @@ actor FakeEngine: Engine {
   private(set) var starts: [String] = []
   private var conditions: [String: [ServiceCondition]] = [:]
   private var readiness: [String: [Readiness]] = [:]
+  private(set) var startedPorts: [Int?] = []
+  private var savedPorts: [ServiceContainer] = []
+  private var savedPortsError: (any Error)?
   private var errors: [String: any Error] = [:]
   private let isBusy: Bool
   private let support = URL.temporaryDirectory.appending(path: UUID().uuidString)
@@ -30,15 +33,32 @@ actor FakeEngine: Engine {
     errors[service] = error
   }
 
+  func setSavedPorts(_ label: String, of service: String) {
+    savedPorts.append(
+      ServiceContainer(
+        id: service, service: service, isRunning: false, address: nil, startDate: nil, folder: nil,
+        configHash: nil, portChoices: PortChoices(label: label)))
+  }
+
+  func setSavedPortsError(_ error: any Error) {
+    savedPortsError = error
+  }
+
   nonisolated func lock(_ project: Project) throws -> ProjectLock {
     if isBusy { throw EngineError.projectBusy(project.name) }
     return try ProjectLock(project: project, support: support)
   }
 
-  func states(of project: Project) -> [Service.ID: ServiceState] { [:] }
+  func restored(_ project: Project) -> Project { project }
+
+  func withSavedPorts(_ project: Project) throws -> Project {
+    if let savedPortsError { throw savedPortsError }
+    return project.withSavedPorts(of: savedPorts)
+  }
 
   func start(_ service: Service, in project: Project) throws {
     starts.append(service.name)
+    startedPorts.append(service.macPort)
     if let error = errors[service.name] { throw error }
   }
 

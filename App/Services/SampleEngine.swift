@@ -3,7 +3,9 @@ import LiteboxCore
 nonisolated struct SampleEngine: Engine {
   func lock(_ project: Project) throws -> ProjectLock { .none }
 
-  func states(of project: Project) async throws -> [Service.ID: ServiceState] { [:] }
+  func restored(_ project: Project) async throws -> Project { project }
+
+  func withSavedPorts(_ project: Project) async throws -> Project { project }
 
   func start(_ service: Service, in project: Project) async throws {
     try await Task.sleep(for: .milliseconds(700))

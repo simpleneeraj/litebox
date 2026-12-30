@@ -17,6 +17,8 @@ struct ContainerOutputTests {
     #expect(db.isRunning)
     #expect(db.address == "192.168.66.3")
     #expect(db.configHash == "0a1b2c3d")
+    #expect(db.publishes(PortMapping(mac: 39182, container: 5432)))
+    #expect(!db.publishes(PortMapping(mac: 39182, container: 5432, isUDP: true)))
     #expect(!web.isRunning)
     #expect(web.address == nil)
   }

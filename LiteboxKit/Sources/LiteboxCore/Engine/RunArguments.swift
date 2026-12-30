@@ -14,11 +14,11 @@ struct RunArguments {
   }
 
   var configHash: String {
-    StableHash.text(of: settings.joined(separator: "\n"))
+    StableHash.text(of: (settings + portChoices).joined(separator: "\n"))
   }
 
   var all: [String] {
-    ["run", "--detach", "--progress", "none"] + labels + settings
+    ["run", "--detach", "--progress", "none"] + labels + portChoices + settings
   }
 
   var build: [String]? {
@@ -53,6 +53,10 @@ struct RunArguments {
     ].flatMap { ["--label", "\($0)=\($1)"] }
   }
 
+  private var portChoices: [String] {
+    service.portChoices.label.map { ["--label", "\(ContainerLabel.portChoices)=\($0)"] } ?? []
+  }
+
   private var settings: [String] {
     [
       "--name", names.container(for: service.id),
@@ -73,10 +77,7 @@ struct RunArguments {
   }
 
   private var ports: [String] {
-    let main = service.macPort.flatMap { mac in
-      service.containerPort.map { PortMapping(mac: mac, container: $0) }
-    }
-    return ([main].compactMap(\.self) + service.settings.morePorts).flatMap {
+    service.publishedPorts.flatMap {
       ["--publish", "127.0.0.1:\($0.mac):\($0.container)/\($0.isUDP ? "udp" : "tcp")"]
     }
   }

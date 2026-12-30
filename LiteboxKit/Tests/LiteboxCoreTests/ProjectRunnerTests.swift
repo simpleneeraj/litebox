@@ -28,7 +28,7 @@ struct ProjectRunnerTests {
   private func run(_ services: [Service], for duration: Duration = .milliseconds(150)) async {
     var project = Project(name: "shop", folder: "/shop", servicesInStartOrder: services)
     project.queueServices()
-    let runner = ProjectRunner(project: project, engine: engine, pace: pace) { await log.add($0, $1) }
+    let runner = ProjectRunner(project: project, engine: engine, pace: pace) { await log.add($0) }
     let running = Task { await runner.run() }
     try? await Task.sleep(for: duration)
     running.cancel()
@@ -38,7 +38,7 @@ struct ProjectRunnerTests {
   @Test func waitsUntilEachServiceIsReady() async {
     await engine.setReadiness([.notYet, .notYet, .ready], of: "db")
     await run([service("db"), service("web", needs: ["db"])])
-    #expect(await log.entries.map(\.service) == ["db", "db", "web", "web"])
+    #expect(await log.services.map(\.name) == ["db", "db", "web", "web"])
     #expect(await log.states(of: "db") == [.starting, .running(megabytes: 10)])
     #expect(await engine.starts == ["db", "web"])
   }
@@ -93,12 +93,34 @@ struct ProjectRunnerTests {
   }
 
   @Test func reportsATakenPortAndOtherErrors() async {
-    let conflict = PortConflict(port: 80, program: "nginx", processID: 1, freePort: 81)
+    let conflict = PortConflict(port: 80, owner: PortOwner(program: "nginx", processID: 1), freePort: 81)
     await engine.setError(conflict, of: "web")
     await engine.setError(EngineError.notInstalled, of: "api")
     await run([service("web"), service("api")])
     #expect(await log.states(of: "web").last == .blocked(conflict))
     #expect(await log.states(of: "api").last?.failure?.title == "Apple’s container tool is missing")
+  }
+
+  @Test func aStartLoadsTheSavedPort() async {
+    await engine.setSavedPorts("80:81", of: "web")
+    await run([service("web")])
+    #expect(await engine.startedPorts == [81])
+    #expect(await log.services.last?.macPort == 81)
+  }
+
+  @Test func aNewChoiceWinsOverTheSavedPort() async {
+    await engine.setSavedPorts("80:81", of: "web")
+    var web = service("web")
+    web.choose(.moved(to: 82), insteadOf: 80)
+    await run([web])
+    #expect(await engine.startedPorts == [82])
+  }
+
+  @Test func nothingStartsWhenSavedPortsCannotBeRead() async {
+    await engine.setSavedPortsError(EngineError.notInstalled)
+    await run([service("web")])
+    #expect(await engine.starts.isEmpty)
+    #expect(await log.services.last?.state.failure != nil)
   }
 
   @Test func restartsACrashedServiceBeforeStartingWhatNeedsIt() async {
@@ -108,7 +130,7 @@ struct ProjectRunnerTests {
     project.restore(["db": .running(megabytes: 10)])
     project.queueServices()
     await engine.setConditions([.stopped(exitCode: 1), .running], of: "db")
-    let runner = ProjectRunner(project: project, engine: engine, pace: pace) { await log.add($0, $1) }
+    let runner = ProjectRunner(project: project, engine: engine, pace: pace) { await log.add($0) }
     let running = Task { await runner.run() }
     try? await Task.sleep(for: .milliseconds(150))
     running.cancel()
@@ -120,7 +142,7 @@ struct ProjectRunnerTests {
     let busy = FakeEngine(isBusy: true)
     var project = Project(name: "shop", folder: "/shop", servicesInStartOrder: [service("api")])
     project.queueServices()
-    await ProjectRunner(project: project, engine: busy, pace: pace) { await log.add($0, $1) }.run()
+    await ProjectRunner(project: project, engine: busy, pace: pace) { await log.add($0) }.run()
     #expect(await busy.starts.isEmpty)
     #expect(await log.states(of: "api").last?.failure?.title == "shop is already being changed")
   }

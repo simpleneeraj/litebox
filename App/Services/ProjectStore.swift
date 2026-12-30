@@ -66,14 +66,15 @@ final class ProjectStore {
   }
 
   private func restore(_ project: Project) async {
-    guard let states = await savedStates(of: project), !states.isEmpty, !Task.isCancelled else { return }
-    update(project.id) { $0.restore(states) }
+    guard let saved = await saved(project), !Task.isCancelled else { return }
+    update(project.id) { $0 = saved }
+    guard saved.phase != .off else { return }
     await run(project.id)
   }
 
-  private func savedStates(of project: Project) async -> [Service.ID: ServiceState]? {
+  private func saved(_ project: Project) async -> Project? {
     for _ in 1...3 {
-      if let states = try? await engine.states(of: project) { return states }
+      if let saved = try? await engine.restored(project) { return saved }
       try? await Task.sleep(for: .seconds(1))
     }
     return nil
@@ -94,8 +95,8 @@ final class ProjectStore {
 
   private func run(_ id: Project.ID) async {
     guard let project = project(id) else { return }
-    let runner = ProjectRunner(project: project, engine: engine) { [weak self] service, state in
-      await self?.update(id) { $0.setState(state, of: service) }
+    let runner = ProjectRunner(project: project, engine: engine) { [weak self] service in
+      await self?.update(id) { $0.replace(service) }
     }
     await runner.run()
   }

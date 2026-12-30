@@ -190,10 +190,7 @@ struct ComposeProjectTests {
   func readsPorts(text: String, expected: [PortMapping]) throws {
     let service = try #require(
       read("services: { a: { image: x, ports: [\(text)] } }").project.services.first)
-    let main = service.macPort.flatMap { mac in
-      service.containerPort.map { [PortMapping(mac: mac, container: $0)] }
-    }
-    #expect((main ?? []) + service.settings.morePorts == expected)
+    #expect(service.publishedPorts == expected)
   }
 
   @Test(arguments: [

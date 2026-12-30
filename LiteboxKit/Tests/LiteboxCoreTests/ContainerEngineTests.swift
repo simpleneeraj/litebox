@@ -20,7 +20,7 @@ struct ContainerEngineTests {
 
   private func service(_ name: String, macPort: Int? = nil, source: String = "nginx:alpine") -> Service {
     var service = Service(name: name, kind: .website, source: .image(source), port: 80)
-    service.macPort = macPort
+    service.composePort = macPort
     return service
   }
 
@@ -159,7 +159,7 @@ struct ContainerEngineTests {
 
   @Test func rebuildsTheStateFromLabels() async throws {
     var slow = Service(name: "slow", kind: .api, source: .image("nginx:alpine"), port: 81)
-    slow.macPort = nil
+    slow.composePort = nil
     var job = ServiceSettings()
     job.command = ["true"]
     let services = [
@@ -169,20 +169,20 @@ struct ContainerEngineTests {
       slow,
     ]
     try await withProject(project("saved", services: services)) { project in
-      #expect(try await engine.states(of: project).isEmpty)
+      #expect(try await engine.restored(project).phase == .off)
       try await engine.start(services[0], in: project)
       try await expectReady(services[0], in: project)
       try await engine.start(services[1], in: project)
       while try await engine.condition(of: services[1], in: project) == .running {}
       try await engine.start(services[3], in: project)
-      let states = try await engine.states(of: project)
-      #expect(states["db"]?.isRunning == true)
-      #expect(states["job"] == .finished)
-      #expect(states["web"] == nil)
-      #expect(states["slow"] == .waiting)
+      let saved = try await engine.restored(project)
+      #expect(saved.service("db")?.state.isRunning == true)
+      #expect(saved.service("job")?.state == .finished)
+      #expect(saved.service("web")?.state == .off)
+      #expect(saved.service("slow")?.state == .waiting)
       let edited = Project(
         name: project.name, folder: project.folder, servicesInStartOrder: [service("db", macPort: 39_207)])
-      let failure = try await engine.states(of: edited)["db"]?.failure
+      let failure = try await engine.restored(edited).service("db")?.state.failure
       #expect(failure?.title == "db runs with older settings")
       #expect(try await engine.folders().contains(project.folder))
       let lock = try engine.lock(project)
@@ -190,6 +190,29 @@ struct ContainerEngineTests {
         try await engine.stop(services, in: project)
       }
       lock.release()
+    }
+  }
+
+  @Test func aTakenPortNamesTheServiceAndTheChosenOneIsRemembered() async throws {
+    let web = service("web", macPort: 39_211)
+    let api = service("api", macPort: 39_211)
+    try await withProject(project("ports", services: [web, api])) { project in
+      try await engine.start(web, in: project)
+      try await engine.start(web, in: project)
+      let conflict = try #require(
+        await #expect(throws: PortConflict.self) { try await engine.start(api, in: project) })
+      #expect(conflict.port == 39_211)
+      #expect(conflict.owner?.program == "web in \(support.lastPathComponent)")
+      var fixed = project
+      fixed.setState(.blocked(conflict), of: "api")
+      fixed.apply(.useFreePort)
+      try await engine.start(#require(fixed.service("api")), in: fixed)
+      let reopened = try await engine.restored(project)
+      #expect(reopened.service("api")?.macPort == conflict.freePort)
+      #expect(reopened.service("api")?.state.failure == nil)
+      #expect(try await fetch("api", from: web, in: project).contains("nginx"))
+      try await engine.stop(project.services, in: project)
+      #expect(try await engine.restored(project).service("api")?.macPort == conflict.freePort)
     }
   }
 
@@ -224,7 +247,7 @@ struct ContainerEngineTests {
       settings.healthCheck?.timeout = .seconds(1)
       var service = Service(
         name: name, kind: .api, source: .image("nginx:alpine"), port: 80, settings: settings)
-      service.macPort = nil
+      service.composePort = nil
       checks.append(service)
     }
     try await withProject(project("health", services: checks)) { project in
@@ -263,7 +286,7 @@ struct ContainerEngineTests {
 
     try await withProject(project) { project in
       let states = StateLog()
-      let runner = ProjectRunner(project: queued(project), engine: engine) { await states.add($0, $1) }
+      let runner = ProjectRunner(project: queued(project), engine: engine) { await states.add($0) }
       let running = Task { await runner.run() }
       #expect(await states.waits(for: project.services.count))
       #expect(await states.readyOrder == ["db", "web"])

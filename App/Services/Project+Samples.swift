@@ -49,7 +49,7 @@ extension ServiceFailure {
 
 extension PortConflict {
   nonisolated static let sample = PortConflict(
-    port: 5432, program: "postgres", processID: 812, freePort: 5433)
+    port: 5432, owner: PortOwner(program: "postgres", processID: 812), freePort: 5433)
 }
 
 extension ProjectStore {

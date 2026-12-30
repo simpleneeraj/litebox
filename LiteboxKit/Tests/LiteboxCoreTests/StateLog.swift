@@ -1,18 +1,18 @@
 @testable import LiteboxCore
 
 actor StateLog {
-  private(set) var entries: [(service: String, state: ServiceState)] = []
+  private(set) var services: [Service] = []
 
-  func add(_ service: String, _ state: ServiceState) {
-    entries.append((service, state))
+  func add(_ service: Service) {
+    services.append(service)
   }
 
   var readyOrder: [String] {
-    entries.filter(\.state.isReady).map(\.service)
+    services.filter(\.state.isReady).map(\.name)
   }
 
   func states(of service: String) -> [ServiceState] {
-    entries.filter { $0.service == service }.map(\.state)
+    services.filter { $0.name == service }.map(\.state)
   }
 
   func waits(for count: Int) async -> Bool {

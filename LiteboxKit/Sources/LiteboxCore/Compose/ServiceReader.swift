@@ -45,7 +45,7 @@ struct ServiceReader {
     var service = Service(
       name: entry.key, kind: known.kind, source: source, port: mainPort?.container ?? known.port,
       settings: try settings(of: entry.key, values: values, morePorts: ports.filter { $0 != mainPort }))
-    service.macPort = mainPort?.mac
+    service.composePort = mainPort?.mac
     service.scheme = known.scheme
     return service
   }
